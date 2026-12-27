@@ -33,7 +33,13 @@ function tone(h = 500, d = 0.16) {
 const opening = new Audio();
 opening.loop = true;
 let entered = false;
-opening.src = "media/开场/aqua.m4a";
+const aqua = "stream/aqua.mp3";
+let activeSong = null,
+  userPause = false;
+opening.preload = "none";
+opening.src = aqua;
+document.addEventListener("click", unlockOpening, true);
+document.addEventListener("touchend", unlockOpening, true);
 function unlockOpening(e) {
   if (soundTouched || e.target.closest?.("#sound")) return;
   if (!entered) {
@@ -50,24 +56,13 @@ function syncScore() {
     !entered ||
     silent ||
     document.hidden ||
-    !!document.querySelector("video,audio[src],.race,.rallyStart") ||
-    room === 4 ||
+    userPause ||
+    !!document.querySelector("video,.race") ||
     !opening.getAttribute("src");
-  opening.volume = level * 0.42;
+  opening.volume = level * (activeSong ? 1 : 0.55);
   if (quiet) opening.pause();
   else if (opening.paused) opening.play().catch(() => {});
 }
-fetch("music.json", { cache: "no-store" })
-  .catch(() => {})
-  .then(() => fetch("opening.json", { cache: "no-store" }))
-  .then((r) => r.json())
-  .then((src) => {
-    if (src && opening.getAttribute("src") !== src) {
-      opening.src = src;
-      syncScore();
-    }
-  })
-  .catch(() => {});
 new MutationObserver(syncScore).observe(panel, {
   childList: true,
   subtree: true,
@@ -186,14 +181,15 @@ async function go(n) {
   if (room === 4) endStop();
   let pic = new Image();
   set.onclick = null;
-  if (n === 0 || n === 4) pic.src = "art/" + n + ".png";
+  if (n === 0 || n === 4) pic.src = asset("art/" + n + ".png");
   if (room !== n && !studio) {
     set.style.transform = "scale(1.6)";
     await new Promise((r) => setTimeout(r, 550));
   }
   if (!pic.complete) loader.hidden = false;
   if (pic.src) await pic.decode().catch(() => {});
-  loader.hidden = true;
+  loader.hidden = n < 1 || n > 3;
+  if (!loader.hidden) swim("场景就绪", 100, "正在布置灯光");
   locked = false;
   studio?.dispose();
   studio = null;
@@ -212,10 +208,35 @@ async function go(n) {
   world.scrollLeft = (world.scrollWidth - innerWidth) / 2;
   if (n === 1) {
     await mountStudio();
+    loader.hidden = true;
     return;
   }
   if (n === 4) return finale();
-  if (n === 2 || n === 3) return mountVenue(n);
+  if (n === 2 || n === 3) {
+    await mountVenue(n);
+    loader.hidden = true;
+    if (
+      n === 3 &&
+      window.DecompressionStream &&
+      !navigator.connection?.saveData
+    ) {
+      import("./art/vision.js")
+        .then(async ({ FilesetResolver }) => {
+          const files = await FilesetResolver.forVisionTasks("art/wasm");
+          for (const file of [
+            "hand.bin",
+            files.wasmBinaryPath.split("/").pop() + ".bin",
+          ]) {
+            if (room !== 3 || document.querySelector("#gesture")) break;
+            await fetch(file, { cache: "force-cache", priority: "low" }).then(
+              (r) => r.blob(),
+            );
+          }
+        })
+        .catch(() => {});
+    }
+    return;
+  }
   if (!n) {
     main.innerHTML =
       '<div class="hero"><small>尹正 · 生日特别放映</small><h1>尹正宇宙<em>颁奖典礼</em></h1><div class="en">YIN ZHENG UNIVERSE AWARDS</div><div class="orn">✧</div>' +
@@ -500,6 +521,7 @@ const gardenPreview =
   preview === "garden" &&
   ["127.0.0.1", "localhost"].includes(location.hostname);
 window.addEventListener("DOMContentLoaded", async () => {
+  if (!(await loadedCinema)) return;
   const target = {
     gallery: 1,
     script: 1,

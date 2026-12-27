@@ -7,6 +7,9 @@
   <link rel="icon" href="data:," /><title>尹正宇宙颁奖典礼</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="revision.css" />
+  <link rel="modulepreload" href="art/three.core.js" />
+  <link rel="modulepreload" href="art/three.module.js" />
+  <link rel="preload" href="stream/aqua.mp3" as="audio" />
   <body>
     <div id="world"><div id="set"></div></div>
     <canvas id="dust"></canvas>
@@ -47,15 +50,273 @@
       </div>
     </header>
     <section hidden></section>
-    <div id="load">✧　放 映 准 备 中　✧</div>
+    <style>
+      #load {
+        animation: none;
+        display: grid;
+        place-items: center;
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background:
+          radial-gradient(ellipse at 50% 100%, #19374b, transparent 68%),
+          #110f1a;
+        color: #ffe6c4;
+        padding: 0;
+      }
+      #load[hidden] {
+        display: none;
+      }
+      .lake {
+        width: min(70vw, 430px);
+        position: relative;
+        text-align: center;
+        font: 15px serif;
+        letter-spacing: 0.13em;
+      }
+      .lake svg {
+        position: absolute;
+        width: 80px;
+        bottom: calc(100% - 11px);
+        left: var(--p, 0%);
+        transform: translateX(-50%);
+        transition: left 0.35s;
+        filter: drop-shadow(0 4px 8px #c5edff38);
+      }
+      .lake svg g {
+        animation: floatBird 1.6s infinite ease-in-out alternate;
+        transform-origin: center;
+      }
+      @keyframes floatBird {
+        to {
+          transform: translateY(4px) rotate(-4deg);
+        }
+      }
+      .lake .tide {
+        height: 16px;
+        background: radial-gradient(
+            18px 9px at 50% 0,
+            transparent 72%,
+            #88d3da 76% 88%,
+            transparent 91%
+          )
+          0 0/36px 16px;
+        animation: tidal 2s linear infinite;
+      }
+      @keyframes tidal {
+        to {
+          background-position: -36px 0;
+        }
+      }
+      .lake .depth {
+        height: 3px;
+        background: #63879750;
+        margin-bottom: 24px;
+      }
+      .lake i {
+        display: block;
+        width: var(--p, 0%);
+        height: 100%;
+        background: #a4eced;
+        box-shadow: 0 0 13px #78def0;
+        transition: width 0.35s;
+      }
+      .lake small {
+        display: block;
+        margin: 16px auto;
+        color: #bcdae2;
+        font-size: 13px;
+      }
+    </style>
+    <div id="load">
+      <div class="lake" role="status">
+        <svg viewBox="0 0 110 96">
+          <g>
+            <path
+              fill="#fffaf0"
+              d="M9 54Q24 66 50 56C74 51 58 31 65 18C73 1 98 12 94 26Q91 34 82 33C77 49 101 70 74 82Q24 94 9 54"
+            />
+            <path
+              fill="#e3e6e6"
+              d="M16 62Q26 83 58 77Q78 65 52 64Q28 68 16 62"
+            />
+            <path fill="#fff" d="M20 61Q52 49 64 65Q53 77 36 71Z" />
+            <path fill="#ffa648" d="M92 21L108 28Q106 33 90 30Z" />
+            <circle cx="84" cy="21" r="2.6" fill="#20182a" />
+            <path
+              fill="none"
+              stroke="#b6edf6"
+              stroke-width="2"
+              d="M2 82q18 4 31 0t32 0t31 0"
+            />
+          </g>
+        </svg>
+        <div class="tide"></div>
+        <div class="depth"><i></i></div>
+        <span>正在准备放映</span><small>载入影院组件</small
+        ><button hidden onclick="location.reload()">重新加载</button>
+      </div>
+    </div>
+    <script>
+      const lake = document.querySelector(".lake");
+      function swim(label, p, info = "") {
+        lake.style.setProperty("--p", Math.min(100, p) + "%");
+        lake.querySelector("span").textContent =
+          label + "　" + Math.floor(p) + "%";
+        lake.querySelector("small").textContent = info;
+      }
+      function stalled(msg) {
+        lake.querySelector("small").textContent = msg;
+        lake.querySelector("button").hidden = false;
+      }
+      let watchdog = setTimeout(() => stalled("加载较慢，可以重试"), 18000);
+      async function bytes(url, change, signal) {
+        const res = await fetch(url, { signal, cache: "force-cache" });
+        if (!res.ok) throw Error("资源读取失败 " + res.status);
+        const total = Number(res.headers.get("content-length")),
+          reader = res.body?.getReader();
+        if (!reader) return res.blob();
+        let chunks = [],
+          n = 0;
+        for (;;) {
+          let { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          n += value.length;
+          change(n, total);
+        }
+        return new Blob(chunks, { type: res.headers.get("content-type") });
+      }
+    </script>
+    <script>
+      const resources = new Map();
+      function asset(url) {
+        return resources.get(url.replace(/\.png$/, ".webp")) || url;
+      }
+      async function unzip(blob) {
+        return new Response(
+          blob.stream().pipeThrough(new DecompressionStream("gzip")),
+        ).blob();
+      }
+      async function preload() {
+        let count = [0, 0, 0, 0],
+          start = performance.now(),
+          mods = 0;
+        function update() {
+          let n = count.reduce((a, b) => a + b),
+            rate = n / (performance.now() - start),
+            pct = Math.min(1, n / 8020963);
+          swim(
+            "影院布景中",
+            pct * 82 + mods * 3,
+            (n / 1e6).toFixed(1) +
+              " / 8.0 MB　·　" +
+              (pct === 1
+                ? "准备三维场景"
+                : rate && performance.now() - start > 1800
+                  ? "素材约余 " + Math.ceil((8020963 - n) / rate / 1000) + " 秒"
+                  : "打包载入照片与模型"),
+          );
+        }
+        let modules = Promise.all(
+          [
+            import("./archive.js"),
+            import("./venues.js"),
+            import("./art/GLTFLoader.js"),
+            import("./art/three.module.js"),
+          ].map((x) =>
+            x.then((m) => {
+              mods++;
+              update();
+              return m;
+            }),
+          ),
+        );
+        let packs = Promise.all(
+          count.map(async (_, i) => {
+            for (let retry = 0; ; retry++) {
+              try {
+                return await bytes(
+                  "reel" + i + ".bin",
+                  (n) => {
+                    count[i] = n;
+                    update();
+                  },
+                  AbortSignal.timeout(60000),
+                );
+              } catch (e) {
+                if (retry) throw e;
+              }
+            }
+          }),
+        );
+        const [data, lib] = await Promise.all([packs, modules]);
+        const raw = await unzip(new Blob(data)),
+          header = new Uint8Array(await raw.slice(0, 32768).arrayBuffer());
+        let pos = header.indexOf(10) + 1;
+        for (let [k, len] of JSON.parse(
+          new TextDecoder().decode(header.slice(0, pos - 1)),
+        )) {
+          const type = k.endsWith(".webp")
+            ? "image/webp"
+            : k.endsWith(".jpg")
+              ? "image/jpeg"
+              : k.endsWith(".bin")
+                ? "application/octet-stream"
+                : "application/json";
+          resources.set(
+            k,
+            URL.createObjectURL(raw.slice(pos, pos + len, type)),
+          );
+          pos += len;
+        }
+        lib[3].DefaultLoadingManager.setURLModifier(asset);
+        for (let i = 1; i <= 3; i++)
+          document.documentElement.style.setProperty(
+            "--art" + i,
+            "url(" + asset("art/" + i + ".png") + ")",
+          );
+        swim("冲洗照片", 97, "准备入场");
+        await Promise.all(
+          [...resources]
+            .filter(([k]) => k.endsWith(".webp") || k.startsWith("portraits/"))
+            .map(async ([k, url]) => {
+              let pic = new Image();
+              pic.src = url;
+              await pic.decode().catch(() => {});
+            }),
+        );
+      }
+      const loadedCinema = (
+        !window.DecompressionStream || !AbortSignal.timeout
+          ? Promise.resolve(true)
+          : preload()
+      )
+        .then(() => {
+          clearTimeout(watchdog);
+          swim("放映就绪", 100, "");
+          return true;
+        })
+        .catch((err) => {
+          clearTimeout(watchdog);
+          console.error(err);
+          stalled("资源载入中断，请检查网络后重试");
+          return false;
+        });
+    </script>
     <script src="config.js"></script>
-    <script src="app.js"></script>
-    <script src="investigate.js"></script>
-    <script src="games.js"></script><script src="atelier.js"></script>
-    <script src="hands.js"></script>
-    <link rel="stylesheet" href="awards.css"><script src="music.js"></script><script src="props.js"></script><script src="end.js"></script>
-    <link rel="stylesheet" href="post.css"><script src="garden.js"></script><script src="post.js"></script>
+    <script src="app.js?v=swim2"></script>
+    <script src="investigate.js?v=swim2"></script>
+    <script src="games.js"></script>
+    <script src="atelier.js"></script>
+    <script src="hands.js?v=swim2"></script>
+    <link rel="stylesheet" href="awards.css" />
+    <script src="music.js?v=swim2"></script>
+    <script src="props.js"></script>
+    <script src="end.js"></script>
+    <link rel="stylesheet" href="post.css" />
+    <script src="garden.js"></script>
+    <script src="post.js"></script>
     <script src="printer.js"></script>
   </body>
 </html>
-

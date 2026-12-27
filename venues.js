@@ -1,3 +1,4 @@
+const mobile = matchMedia("(pointer:coarse)").matches || innerWidth < 850;
 import { nightLights } from "./starlight.js";
 import * as T from "./art/three.module.js";
 const PI = Math.PI,
@@ -7,9 +8,9 @@ export function build(host, api) {
   const sea = api.n === 3,
     scene = new T.Scene(),
     cam = new T.PerspectiveCamera(43, 1, 0.04, 180);
-  const renderer = new T.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
-  renderer.shadowMap.enabled = true;
+  const renderer = new T.WebGLRenderer({ antialias: !mobile });
+  renderer.setPixelRatio(mobile ? 1 : Math.min(1.5, devicePixelRatio));
+  renderer.shadowMap.enabled = !mobile;
   renderer.shadowMap.type = T.PCFShadowMap;
   let el = renderer.domElement;
   host.append(el);
@@ -1638,6 +1639,7 @@ export function build(host, api) {
   host.querySelector(".gestures").onclick = () => api.hands(strike);
   function drawFrame(t) {
     frame = requestAnimationFrame(drawFrame);
+    if (mobile && t - last < 30) return;
     let dt = Math.min(0.09, (t - last) / 1000);
     last = t;
     if (!api.active()) return;

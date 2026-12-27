@@ -108,33 +108,70 @@ async function handShow(burst, retried = false) {
     clearTimeout(timer);
     badge.onclick = () => endHands();
     stage = "读取视频";
+    timer = setTimeout(() => {
+      if (active) fail(Error("视频启动超时"));
+    }, 12000);
     video.srcObject = stream;
     stream.getVideoTracks()[0].onended = () => {
       if (active) fail(Error("视频流中断"));
     };
     await video.play();
+    clearTimeout(timer);
     if (!active) return;
-    badge.textContent = "正在准备手势识别…";
+    badge.textContent = "载入手势识别库 · 轻触取消";
+    timer = setTimeout(() => {
+      if (active) fail(Error("等待超时，可关闭后用手指放烟花"));
+    }, 60000);
     stage = "载入识别库";
     let { HandLandmarker, FilesetResolver } = await import("./art/vision.js");
     if (!active) return;
-    stage = "初始化手部模型";
-    const init = async (delegate) =>
-      HandLandmarker.createFromOptions(
-        await FilesetResolver.forVisionTasks("art/wasm"),
-        {
-          baseOptions: { delegate, modelAssetPath: "art/hand.task" },
-          runningMode: "VIDEO",
-          numHands: 2,
+    stage = "下载手势资源";
+    let files = await FilesetResolver.forVisionTasks("art/wasm");
+    let sizes = [0, 0];
+    let [binary, weights] = await Promise.all(
+      [files.wasmBinaryPath.split("/").pop() + ".bin", "hand.bin"].map(
+        async (url, i) => {
+          const packed = await bytes(
+            url,
+            (n) => {
+              sizes[i] = n;
+              if (active)
+                badge.textContent =
+                  "手势资源 " +
+                  Math.min(99, Math.floor((sizes[0] + sizes[1]) / 88300)) +
+                  "% · 轻触取消";
+            },
+            AbortSignal.timeout(48000),
+          );
+          return unzip(packed);
         },
-      );
+      ),
+    );
+    if (!active) return;
+    stage = "启动手势识别";
+    badge.textContent = "正在启动手势识别 · 轻触取消";
+    const wasmURL = URL.createObjectURL(
+      binary.slice(0, binary.size, "application/wasm"),
+    );
+    files.wasmBinaryPath = wasmURL;
+    const modelAssetBuffer = new Uint8Array(await weights.arrayBuffer());
+    const init = async (delegate) =>
+      HandLandmarker.createFromOptions(files, {
+        baseOptions: { delegate, modelAssetBuffer: modelAssetBuffer.slice() },
+        runningMode: "VIDEO",
+        numHands: 2,
+      });
     if (!active) return release();
     try {
       model = await init("GPU");
     } catch (e) {
       if (!active) return;
       model = await init("CPU");
+    } finally {
+      URL.revokeObjectURL(wasmURL);
     }
+    clearTimeout(timer);
+    badge.textContent = "手势已就绪 · 请把手放入镜头";
     if (!active) return release();
     stage = "识别手势";
     function scan(t) {
@@ -162,10 +199,7 @@ async function handShow(burst, retried = false) {
           ]) {
             ctx.beginPath();
             for (let i of chain)
-              ctx.lineTo(
-                (1 - h[i].x) * overlay.width,
-                h[i].y * overlay.height,
-              );
+              ctx.lineTo((1 - h[i].x) * overlay.width, h[i].y * overlay.height);
             ctx.stroke();
           }
         errors = 0;

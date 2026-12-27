@@ -23,7 +23,7 @@ async function diff() {
     ready = false;
   let images = ["case", "case2"].map((n) => {
     let i = new Image();
-    i.src = "art/" + n + ".png";
+    i.src = asset("art/" + n + ".png");
     return i;
   });
   function draw() {

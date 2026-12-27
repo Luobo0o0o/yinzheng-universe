@@ -1,14 +1,15 @@
+const mobile = matchMedia("(pointer:coarse)").matches || innerWidth < 850;
 import * as T from "./art/three.module.js";
 import { credits } from "./catalog.js";
 export function build(host, api) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(42, 1, 0.03, 55),
-    render = new T.WebGLRenderer({ antialias: true }),
+    render = new T.WebGLRenderer({ antialias: !mobile }),
     V = T.Vector3,
     pi = Math.PI;
   host.append(render.domElement);
-  render.setPixelRatio(Math.min(1.45, devicePixelRatio));
-  render.shadowMap.enabled = true;
+  render.setPixelRatio(mobile ? 1 : Math.min(1.45, devicePixelRatio));
+  render.shadowMap.enabled = !mobile;
   render.shadowMap.type = T.PCFShadowMap;
   const cube = new T.BoxGeometry(),
     tube = new T.CylinderGeometry(1, 1, 1, 48),
@@ -598,10 +599,19 @@ export function build(host, api) {
       box(gallery, gold, 0, y, 0, 24, 0.036, 0.04);
     for (let x = -10; x <= 10; x += 1.21)
       box(gallery, black, x, 0, -0.023, 0.023, 9, 0.03);
-    const pics = await fetch("portraits.json", { cache: "no-store" })
+    const pics = await fetch(asset("portraits.json"))
       .then((r) => r.json())
       .catch(() => ({}));
     if (!alive) return;
+    if (!localStorage.getItem("wallOrder")) {
+      const ranked = credits
+        .map(([, name], i) => ({ i, has: !!pics[name] }))
+        .sort((a, b) => Number(b.has) - Number(a.has));
+      const slots = order
+        .slice()
+        .sort((a, b) => Math.abs((a % 11) - 5) - Math.abs((b % 11) - 5));
+      ranked.forEach(({ i }, k) => (order[slots[k]] = i));
+    }
     credits.forEach(([year, n, title], i) => {
       const o = group(gallery, 0, 0, 0.05, "role" + i),
         edge = mat(0x985821, 0.56);
@@ -619,17 +629,7 @@ export function build(host, api) {
         };
       } else {
         box(o, leather, 0, 0.148, 0.062, 0.54, 0.72, 0.011);
-        writing(
-          o,
-          "Nº " + String(i + 1).padStart(2, "0"),
-          0,
-          0.175,
-          0.077,
-          0.54,
-          0.15,
-          "#c3935d",
-          112,
-        );
+        writing(o, String(year), 0, 0.175, 0.077, 0.54, 0.15, "#c3935d", 112);
         writing(o, "待 入 影", 0, 0.054, 0.078, 0.43, 0.105, "#ab8456", 80);
       }
       writing(
@@ -1153,6 +1153,7 @@ export function build(host, api) {
   function animate(t) {
     if (!alive) return;
     frame = requestAnimationFrame(animate);
+    if (mobile && t - previous < 30) return;
     let dt = Math.min(0.075, (t - previous) / 1000);
     previous = t;
     if (api.paused() && !projecting) return;

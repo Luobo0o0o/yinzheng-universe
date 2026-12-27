@@ -15,9 +15,33 @@ const playlist = [
 ];
 const sessionSongs = {};
 async function musicList() {
-  const media = await fetch("music.json", { cache: "no-store" })
-    .then((r) => r.json())
-    .catch(() => ({}));
+  const media = {
+    "Nine's": { cover: "media/唱片/Nine's.jpg", src: "stream/0.mp3" },
+    一剪梅: { cover: "media/唱片/一剪梅.jpg", src: "stream/1.mp3" },
+    与我并肩: { cover: "media/唱片/与我并肩.jpg", src: "stream/2.mp3" },
+    回到唐人街: { cover: "media/唱片/回到唐人街.jpg", src: "stream/3.mp3" },
+    "好春光 (Live)": {
+      cover: "media/唱片/好春光 (Live).jpg",
+      src: "stream/4.mp3",
+    },
+    存在: { cover: "media/唱片/存在.jpg", src: "stream/5.mp3" },
+    永远不回头: { cover: "media/唱片/永远不回头.jpg", src: "stream/6.mp3" },
+    "笨小孩 (Live) (Live)": {
+      cover: "media/唱片/笨小孩 (Live) (Live).jpg",
+      src: "stream/7.mp3",
+    },
+    给电影人的情书: {
+      cover: "media/唱片/给电影人的情书.jpg",
+      src: "stream/8.mp3",
+    },
+    街道办事HOOD: { cover: "media/唱片/街道办事HOOD.jpg", src: "stream/9.mp3" },
+    让我爱你: { cover: "media/唱片/让我爱你.jpg", src: "stream/10.mp3" },
+    跟着感觉走: { cover: "media/唱片/跟着感觉走.jpg", src: "stream/11.mp3" },
+    "风继续吹 (Live)": {
+      cover: "media/唱片/风继续吹 (Live).jpg",
+      src: "stream/12.mp3",
+    },
+  };
   return [...new Set([...playlist, ...Object.keys(media)])].map((title, i) => ({
     title: title.replace(" (Live) (Live)", " (Live)"),
     ...media[title],
@@ -45,44 +69,69 @@ function deckAudio(a) {
 }
 async function recordRoom() {
   show(
-    '<div class="recordroom"><small>满不州里　·　私人唱片室</small><div id="turntable"><button class="disc" aria-label="播放或暂停"><span aria-hidden="true">●</span></button><i></i></div><p id="trackName">把唱片拖到转盘，或轻触唱片播放</p><div id="tracks"></div><label class="import">装入本机歌曲与封面<input type="file" accept="audio/*,image/*" multiple hidden></label><audio></audio></div>',
+    '<div class="recordroom"><small>满不州里　·　私人唱片室</small><div id="turntable"><button class="disc" aria-label="播放或暂停"><span aria-hidden="true">●</span></button><i></i></div><p id="trackName">把唱片拖到转盘，或轻触唱片播放</p><div id="tracks"></div><label class="import">装入本机歌曲与封面<input type="file" accept="audio/*,image/*" multiple hidden></label><button id="aqua">切回背景音乐 · Aqua</button></div>',
   );
-  let a = $(".recordroom audio"),
+  let a = opening,
     rack = $("#tracks"),
     disc = $(".disc"),
     tip = $("#trackName"),
     turn = $("#turntable"),
     selected = 0;
   let list = await musicList();
-  if (!a.isConnected) return;
+  if (!rack.isConnected) return;
+  function repaint() {
+    let name = activeSong?.title || "Aqua";
+    tip.textContent =
+      name +
+      "　·　" +
+      (userPause
+        ? "已暂停"
+        : a.error
+          ? "播放失败，点击重试"
+          : a.readyState < 3
+            ? "缓冲中…"
+            : "轻触转盘暂停");
+    turn.classList.toggle("on", !a.paused && a.readyState >= 3);
+    Array.from(rack.children).forEach((b, j) =>
+      b.classList.toggle("chosen", list[j].src === activeSong?.src),
+    );
+    disc.innerHTML = activeSong?.cover
+      ? '<img alt="专辑封面">'
+      : "<span>●</span>";
+    if (activeSong?.cover) disc.querySelector("img").src = activeSong.cover;
+  }
   function toggle() {
-    if (!a.getAttribute("src")) return pick(selected);
-    if (!a.paused) return a.pause();
-    deckAudio(a);
-    a.play().catch(() => {
-      if (a.isConnected) tip.textContent = "暂时无法播放，请检查这张唱片的文件";
-    });
+    userPause = !a.paused && !a.error;
+    if (a.error) a.load();
+    if (!userPause) {
+      silent = false;
+      entered = true;
+      $("#vol").hidden = false;
+    }
+    volume();
+    repaint();
   }
   function pick(i) {
     selected = i;
     let song = list[i];
-    a.pause();
-    a.removeAttribute("src");
-    a.load();
-    Array.from(rack.children).forEach((b, j) =>
-      b.classList.toggle("chosen", i === j),
-    );
-    disc.innerHTML = song.cover
-      ? '<img alt="专辑封面">'
-      : "<span>" + String(i + 1).padStart(2, "0") + "</span>";
-    if (song.cover) disc.querySelector("img").src = song.cover;
-    tip.textContent =
-      song.title + (song.src ? "　·　轻触转盘暂停或继续" : "　·　待装入音频");
-    if (song.src) {
-      a.src = song.src;
-      toggle();
+    if (song && !song.src) {
+      tip.textContent = "尚未装入音频";
+      return;
     }
+    activeSong = song || null;
+    userPause = false;
+    silent = false;
+    entered = true;
+    $("#vol").hidden = false;
+    a.src = song?.src || aqua;
+    volume();
+    repaint();
+    a.play().catch((e) => {
+      if (rack.isConnected && e.name !== "AbortError")
+        tip.textContent = "请轻触转盘重试";
+    });
   }
+  $("#aqua").onclick = () => pick(-1);
   function fill() {
     rack.replaceChildren();
     list.forEach((r, i) => {
@@ -130,23 +179,16 @@ async function recordRoom() {
   $(".recordroom input").onchange = async (e) => {
     attachFiles(e.target.files, selected);
     list = await musicList();
-    if (!a.isConnected) return;
+    if (!rack.isConnected) return;
     fill();
     pick(selected);
   };
   disc.onclick = toggle;
-  a.onplay = () => turn.classList.add("on");
-  a.onpause = () => turn.classList.remove("on");
-  a.onended = () => {
-    let j = list.findIndex((r, i) => i > selected && r.src);
-    if (j >= 0) pick(j);
-  };
   fill();
-  stop = () => {
-    a.pause();
-    a.removeAttribute("src");
-    a.load();
-  };
+  repaint();
+  const events = ["playing", "waiting", "error", "pause"];
+  events.forEach((k) => a.addEventListener(k, repaint));
+  stop = () => events.forEach((k) => a.removeEventListener(k, repaint));
 }
 const touchRace = () =>
   matchMedia("(pointer:coarse)").matches ||
@@ -162,9 +204,7 @@ async function rally() {
       '</p><button class="primary" id="sprint" disabled>准备音频…</button><p id="audioState"></p></div>',
   );
   const start = $("#sprint"),
-    src =
-      cfg.rallySong ||
-      (await musicList()).find((x) => x.title === "永远不回头")?.src;
+    src = cfg.rallySong || "stream/race.mp3";
   if (!start.isConnected) return;
   if (!src) {
     start.textContent = "未找到本地录音";
@@ -172,9 +212,18 @@ async function rally() {
   }
   try {
     if (rallyFile?.src !== src) {
-      const response = await fetch(src);
-      if (!response.ok) throw Error();
-      const blob = await response.blob();
+      const blob = await bytes(
+        src,
+        (n, total) => {
+          if (start.isConnected)
+            start.textContent =
+              "音轨准备中 " +
+              (total
+                ? Math.floor((n * 100) / total) + "%"
+                : (n / 1e6).toFixed(1) + " MB");
+        },
+        AbortSignal.timeout(45000),
+      );
       if (!start.isConnected) return;
       if (rallyFile) URL.revokeObjectURL(rallyFile.url);
       rallyFile = { src, url: URL.createObjectURL(blob) };
@@ -199,7 +248,7 @@ async function rally() {
           : "";
       notes.push({ t: 0.8 + i * beat, lane: pattern[i % 16], dir });
     }
-    race(notes, 32, rallyFile.url, 259.953);
+    race(notes, 32, rallyFile.url, cfg.rallySong ? 259.953 : 0.974);
   };
 }
 function race(notes, duration, src, offset) {

@@ -25,13 +25,13 @@
   border: 16px ridge #663b23;
   background:
     linear-gradient(90deg, transparent 49%, #643d25 49% 51%, transparent 51%),
-    url(art/3.png) center/cover;
+    var(--art3,url(art/3.png)) center/cover;
 }
 .camera {
   width: 260px;
   height: 260px;
   margin: 10px auto;
-  background: url(art/1.png) 8% 38%/810px;
+  background: var(--art1,url(art/1.png)) 8% 38%/810px;
   border: 4px ridge #a4845c;
   transition: 0.3s;
 }
@@ -62,7 +62,7 @@
   position: relative;
   flex: 1 0 48%;
   aspect-ratio: 1.42;
-  background: url(art/1.png) center/cover;
+  background: var(--art1,url(art/1.png)) center/cover;
 }
 .case button {
   position: absolute;
@@ -118,7 +118,7 @@
   height: 38vh;
   background:
     linear-gradient(#170a17a1, #4405289c),
-    url(art/2.png) center/cover;
+    var(--art2,url(art/2.png)) center/cover;
   overflow: hidden;
   display: flex;
   justify-content: space-evenly;
@@ -154,7 +154,7 @@
   position: relative;
   background:
     linear-gradient(#0003, #0008),
-    url(art/3.png) center/cover;
+    var(--art3,url(art/3.png)) center/cover;
   overflow: hidden;
 }
 .road {
@@ -212,7 +212,7 @@
   line-height: 1;
 }
 .ocean {
-  background: url(art/3.png) 89% 52%/240%;
+  background: var(--art3,url(art/3.png)) 89% 52%/240%;
   display: flex;
   align-items: end;
 }
