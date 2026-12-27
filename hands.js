@@ -74,7 +74,7 @@ async function handShow(burst, retried = false) {
     }
     console.error(stage, err);
     release();
-    let reason =
+    let reason = /dynamically imported module|module script/i.test(err.message) ? "识别脚本未加载，请检查站点连接及脚本格式" :
       {
         NotAllowedError: "浏览器或系统未允许摄像头",
         NotFoundError: "没有检测到摄像头",
@@ -267,10 +267,19 @@ async function prepareGesture(report){
  }finally{handListeners.delete(report)}
 }
 async function fetchGesture(){
+ try { return await loadGestureAssets(false) }
+ catch (e) {
+   handParts.clear()
+   if(!window.DecompressionStream || ["127.0.0.1","localhost"].includes(location.hostname)) throw e
+   handListeners.forEach(fn=>fn("正在重试手势资源 · 轻触取消"))
+   return loadGestureAssets(true)
+ }
+}
+async function loadGestureAssets(raw){
  const {FilesetResolver,HandLandmarker}=await import('./art/vision.js')
  const files=await FilesetResolver.forVisionTasks('art/wasm')
  const kind=files.wasmBinaryPath.includes('nosimd')?'basic':'simd'
- const packed=!!window.DecompressionStream
+ const packed=!raw && !!window.DecompressionStream && !["127.0.0.1","localhost"].includes(location.hostname)
  const groups=packed?[[kind,kind==='basic'?2941141:2945420],['hand',5882509]]:[[files.wasmBinaryPath,0],['art/hand.task',0]]
  const queue=[],sizes=new Map(),total=groups[0][1]+groups[1][1]
  function progress(){
@@ -324,4 +333,3 @@ async function fetchGesture(){
  handParts.clear()
  return {binary,weights,files,HandLandmarker}
 }
-

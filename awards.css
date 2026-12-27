@@ -653,7 +653,10 @@ h1 em {
 #close:after{transform:translate(-50%,-50%) rotate(-45deg)}
 
 
-.roleView::backdrop{background:#100909e8}
+.roleView::backdrop{background:#100909}
+#studio.wallOpen:has(.backDesk) output{bottom:4%;font-size:clamp(11px,2.7dvh,15px);letter-spacing:.1em}
+#studio.wallOpen .backDesk{left:auto;right:3%;translate:none;bottom:1.6%}
+@media(max-width:610px){#studio.wallOpen output{text-align:left;letter-spacing:0}}
 dialog.roleView[open]{position:fixed;inset:0;margin:auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:9px;width:min(92vw,950px);height:92vh;height:92dvh;max-width:none;max-height:none;padding:12px 0;border:0;text-align:center;color:#ffe4ad;background:none;touch-action:auto;pointer-events:auto}
 .roleView .caption,.roleView small{font:13px/1.5 serif;letter-spacing:.08em}
 .roleView strong{font:24px/1.2 serif;letter-spacing:.17em}
@@ -666,4 +669,15 @@ dialog.roleView[open]{position:fixed;inset:0;margin:auto;display:grid;grid-templ
 .roleView .roleActions{display:flex;justify-content:center;gap:10px}
 .roleView .roleActions button{margin:0;padding:12px;font-size:14px;letter-spacing:.04em}
 @keyframes gilt{from{box-shadow:0 0 0 2px #e7ab45,0 0 12px #ffbd57aa}to{box-shadow:0 0 0 2px #fff4c4,0 0 0 5px #84501a,0 0 0 6px #f8ca70,0 0 19px #ffc848}}
+section .ticket{margin:0 auto 12px;width:min(90vw,540px,94dvh);padding:0;box-shadow:0 18px 40px #0009}
+.ticket canvas{display:block;width:100%;height:auto;pointer-events:none}
+#turntable .disc{position:relative;display:inline-grid;place-items:center;vertical-align:middle}
+#turntable .disc img,#turntable .disc span{position:absolute;inset:0;margin:auto;display:grid;place-items:center;padding:0;line-height:1}
+#turntable .disc img{width:34%;height:34%;max-height:none}
+@media(max-height:520px){
+  section:has(.flipTicket){padding:55px 0 6px}
+  section .ticket{width:min(78vw,480px,88dvh);margin-bottom:3px}
+  section:has(.flipTicket) p{font-size:12px;margin:2px}
+  section:has(.flipTicket) button:not(#close){padding:8px 15px;margin:3px}
+}
 

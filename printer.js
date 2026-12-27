@@ -1,16 +1,8 @@
-function dispense() {
-  show(`<div class="dispenser">
- <div class="brass"><div class="plaque">午夜电影院<small>BOX OFFICE　·　№ 12</small></div>
- <div class="rollers"></div></div>
- <button class="fresh" aria-label="领取电影票" disabled><canvas width="1080" height="640"></canvas></button>
- <p role="status">正在出票…</p></div>`);
-  const paper = document.querySelector(".fresh"),
-    tip = document.querySelector(".dispenser p");
+function printTicket(back=false){
   const ticketArt = document.createElement("canvas");
   ticketArt.width = 1000;
   ticketArt.height = 466;
-  const ink = ticketArt.getContext("2d"),
-    out = paper.firstElementChild.getContext("2d");
+  const ink = ticketArt.getContext("2d");
   let tan = ink.createLinearGradient(0, 0, 1000, 260);
   tan.addColorStop(0, "#dfb370");
   tan.addColorStop(0.5, "#fff0c9");
@@ -28,18 +20,32 @@ function dispense() {
   ink.moveTo(808, 0);
   ink.lineTo(808, 466);
   ink.stroke();
+  ink.setLineDash([]);
+  ink.lineWidth=1.25;
+  function printLine(txt,x,y){ink.fillText(txt,x,y);ink.strokeText(txt,x,y)}
   ink.font = "bold 34px Georgia";
-  ink.fillText("✧     A D M I T   O N E     ✧", 422, 105);
+  printLine(back?"✧     M I D N I G H T     ✧":"✧     A D M I T   O N E     ✧", 422, 105);
   ink.font = "bold 71px SimSun,serif";
-  ink.fillText("尹正宇宙颁奖典礼", 422, 229);
+  printLine(back?"电影本身就是一场梦":"尹正宇宙颁奖典礼", 422, 229);
   ink.font = "40px SimSun,serif";
-  ink.fillText("十二月三十日　午夜零点", 422, 314);
+  printLine(back?"仅限一人入梦":"十二月三十日　午夜零点", 422, 314);
   ink.font = "30px Georgia,serif";
-  ink.fillText("12 排　 30 座", 422, 391);
+  printLine(back?"请保留票根":"12 排　 30 座", 422, 391);
   ink.translate(875, 233);
   ink.rotate(Math.PI / 2);
   ink.font = "bold 46px Georgia";
   ink.fillText("№ 1230   ✧", 0, 0);
+  return ticketArt;
+}
+function dispense() {
+  show(`<div class="dispenser">
+ <div class="brass"><div class="plaque">午夜电影院<small>BOX OFFICE　·　№ 12</small></div>
+ <div class="rollers"></div></div>
+ <button class="fresh" aria-label="领取电影票" disabled><canvas width="1080" height="640"></canvas></button>
+ <p role="status">正在出票…</p></div>`);
+  const paper = document.querySelector(".fresh"),
+    tip = document.querySelector(".dispenser p");
+  const ticketArt=printTicket(),out=paper.firstElementChild.getContext("2d");
   const start = performance.now(),
     quick = matchMedia("(prefers-reduced-motion:reduce)").matches;
   let frame,

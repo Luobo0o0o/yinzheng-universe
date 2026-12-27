@@ -457,17 +457,13 @@ export function build(host, api) {
     drawer.position.x += ((match ? 0.42 : 0) - drawer.position.x) * f;
     stock[5].visible = match < 2;
     stick.visible = state === "out" && match >= 2;
-    if (!moveMatch)
-      stick.position.lerp(
-        matchAim.set(
-          match === 3 ? -0.88 : -2.37,
-          match === 3 ? 0.8 : 0.36,
-          match === 3 ? 1.13 : 1.88,
-        ),
-        f,
-      );
-    stick.rotation.y = moveMatch && match === 2 ? matches.rotation.y : 0;
-    stick.rotation.z = match === 3 ? -0.6 : moveMatch ? 0.05 : 0.22;
+    if (!moveMatch) {
+      const rest = match === 3 ? matchAim.set(-0.88,0.8,1.13)
+        : matchAim.set(-2.2,0.46,2.08);
+      stick.position.lerp(rest, f);
+      stick.rotation.y = 0;
+      stick.rotation.z = match === 3 ? -0.6 : 0.18;
+    }
     const lit = stick.visible && match === 3,
       fire = state === "burn" && burn < 1;
     sparks.visible = flick.visible = lit || fire;
@@ -592,10 +588,7 @@ export function build(host, api) {
   gallery.visible = false;
   let wallX = 0,
     selected = -1,
-    frames3 = [],
-    order = JSON.parse(localStorage.getItem("wallOrder") || "[]");
-  const newWall=order.length!==credits.length
-  if (newWall) order = credits.map((_, k) => k);
+    frames3 = [];
   const column=i=>i%10+(i>=30?1:0)-4.5
   let openedNames = new Set(
     JSON.parse(localStorage.getItem("watchedRoles") || "[]"),
@@ -609,18 +602,47 @@ export function build(host, api) {
       box(gallery, gold, 0, y, 0, 24, 0.036, 0.04);
     for (let x = -10; x <= 10; x += 1.21)
       box(gallery, black, x, 0, -0.023, 0.023, 9, 0.03);
-    const pics = {"万虎": "fast/r0.webp", "包朗": "fast/r1.webp", "周欢歌": "fast/r2.webp", "孙宇强": "fast/r3.webp", "小岛幸夫": "fast/r4.webp", "山鸡": "fast/r5.webp", "明浩": "fast/r6.webp", "李家辉": "fast/r7.webp", "苏三省": "fast/r8.webp", "萧宏": "fast/r9.webp", "袁华": "fast/r10.webp", "邹志勇": "fast/r11.webp", "郑传宗": "fast/r12.webp", "陆离": "fast/r13.webp", "商细蕊": "fast/r14.webp", "金啸天": "fast/r15.webp", "承瑞贝勒": "fast/r16.webp", "素水": "fast/r17.webp", "高酋": "fast/r18.webp", "大河原": "fast/r19.webp", "疯马": "fast/r20.webp", "杨十月": "fast/r21.webp", "唐僧／金蝉子": "fast/r22.webp", "十二少": "fast/r24.webp", "托尼": "fast/r25.webp", "威廉": "fast/r30.webp", "傅子遇": "fast/r31.webp", "出租车司机": "fast/r32.webp", "金毛": "fast/r33.webp", "郎兴": "fast/r35.webp"};
+    const pics = {
+      "万虎": "fast/solo01.webp",
+      "包朗": "fast/r1.webp",
+      "周欢歌": "fast/r2.webp",
+      "孙宇强": "fast/r3.webp",
+      "小岛幸夫": "fast/r4.webp",
+      "山鸡": "fast/solo00.webp",
+      "明浩": "fast/r6.webp",
+      "李家辉": "fast/r7.webp",
+      "苏三省": "fast/solo10.webp",
+      "萧宏": "fast/r9.webp",
+      "袁华": "fast/r10.webp",
+      "邹志勇": "fast/solo02.webp",
+      "郑传宗": "fast/r12.webp",
+      "陆离": "fast/r13.webp",
+      "商细蕊": "fast/r14.webp",
+      "金啸天": "fast/r15.webp",
+      "承瑞贝勒": "fast/r16.webp",
+      "素水": "fast/r17.webp",
+      "高酋": "fast/solo11.webp",
+      "大河原": "fast/solo35.webp",
+      "疯马": "fast/r20.webp",
+      "杨十月": "fast/r21.webp",
+      "唐僧／金蝉子": "fast/solo12.webp",
+      "十二少": "fast/solo24.webp",
+      "托尼": "fast/solo23.webp",
+      "威廉": "fast/solo07.webp",
+      "傅子遇": "fast/solo06.webp",
+      "出租车司机": "fast/r32.webp",
+      "金毛": "fast/r33.webp",
+      "郎兴": "fast/solo04.webp",
+      "乔慕渔": "fast/solo08.webp",
+      "光绪帝": "fast/solo31.webp",
+      "刘星": "fast/solo30.webp",
+      "卡西法": "fast/solo29.webp",
+      "青年周东海": "fast/solo25.webp",
+      "大华哥": "fast/solo20.webp",
+      "渔夫": "fast/solo13.webp",
+      "艾青": "fast/solo03.webp"
+};
     if (!alive) return;
-    if (newWall) {
-      const core=['金啸天','商细蕊','孙宇强','陆离','周欢歌','明浩','袁华','李家辉','小岛幸夫','承瑞贝勒','杨十月','包朗']
-      const ranked = credits
-        .map(([, name], i) => ({ i, has:core.includes(name)?20-core.indexOf(name):Number(!!pics[name]) }))
-        .sort((a, b) => Number(b.has) - Number(a.has));
-      const slots = order
-        .slice()
-        .sort((a, b) => Math.abs(column(a))-Math.abs(column(b)));
-      ranked.forEach(({ i }, k) => (order[slots[k]] = i));
-    }
     credits.forEach(([year, n, title], i) => {
       const o = group(gallery, 0, 0, 0.05, "role" + i),
         edge = mat(0x985821, 0.56);
@@ -741,10 +763,7 @@ export function build(host, api) {
     target.set(center, 1.8, 7.3);
     look.set(center, 1.8, -1.8);
     frames3.forEach(({ o, edge }, k) => {
-      let index = order.indexOf(k),
-        on = openedNames.has(credits[k][1]),
-        focus = selected === k;
-      
+      const on = openedNames.has(credits[k][1]);
       const {shine,gleam}=frames3[k]
       shine.visible=on
       edge.emissive.setHex(on?0xffac43:0x160804)
@@ -753,14 +772,7 @@ export function build(host, api) {
         edge.emissiveIntensity=.71+.19*Math.sin(t)
         shine.children.forEach((star,j)=>star.scale.setScalar(.75+.62*Math.sin(t+j*2)))
       }
-      const x = focus ? wallX : column(index) * 0.987,
-        y = focus ? 0.09 : (1.5 - Math.floor(index / 10)) * 1.25;
-      o.position.lerp(
-        new V(x, y, focus ? Math.min(6.55, 9.04 - 1.47 / cam.aspect) : 0.05),
-        f,
-      );
-      o.rotation.y = focus ? px * 0.26 : 0;
-      o.rotation.x = focus ? py * 0.19 : 0;
+      o.position.set(column(k)*.987,(1.5-Math.floor(k/10))*1.25,.05);
     });
     if (selected >= 0) {
       const [year, n, title] = credits[selected];
@@ -779,13 +791,11 @@ export function build(host, api) {
         openedNames.size +
         " / " +
         credits.length +
-        "　·　横滑浏览，长按换位";
+        "　·　按年份排列　·　横滑浏览";
   }
   const imported = [],
-    spinners = [],
     hands = [];
-  let projecting = false,
-    clockReverse = false;
+  let clockReverse = false;
   async function props() {
     const { GLTFLoader } = await import("./art/GLTFLoader.js");
     let gltf = new GLTFLoader();
@@ -800,7 +810,6 @@ export function build(host, api) {
           o.castShadow = true;
           o.receiveShadow = true;
         }
-        if (/spool_(feed|takeup)$/.test(o.name)) spinners.push(o);
         if (/_hand$/.test(o.name))
           hands.push([
             o,
@@ -846,38 +855,8 @@ export function build(host, api) {
         -pi / 2,
         0.35,
       ),
-      mount(
-        "filmstrip_projector_8mm",
-        "放映机",
-        -6.55,
-        0.04,
-        0.06,
-        2.45,
-        0,
-        pi / 2,
-      ),
     ]);
   }
-  box(scene, wood, -7, -0.16, 0, 2, 0.32, 5);
-  const beam = mesh(
-    scene,
-    new T.ConeGeometry(0.92, 3.75, 40, 1, true),
-    new T.MeshBasicMaterial({
-      color: 0xffdc91,
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.16,
-      side: T.DoubleSide,
-      blending: T.AdditiveBlending,
-    }),
-    -8.48,
-    1.18,
-    0.04,
-  );
-  beam.rotation.z = -pi / 2;
-  beam.castShadow = false;
-  beam.visible = false;
-  beam.raycast = () => {};
   props().catch(console.error);
 
   let state = "desk",
@@ -915,8 +894,8 @@ export function build(host, api) {
     }
     if (next !== "out") match = 0;
     moveMatch = false;
-    if (next !== "projector") projecting = false;
     state = next;
+    host.classList.toggle("wallOpen",next==="gallery");
     hint.style.bottom = next === "out" ? "auto" : "";
     hint.style.top = next === "out" ? "max(70px, 11%)" : "";
     elapsed = 0;
@@ -937,7 +916,20 @@ export function build(host, api) {
   function inspect() {
     mode("inspect");
   }
+  // Measure the projected wooden shaft in CSS pixels, including the red tip.
+  function pixel(point) {
+    const r = surface.getBoundingClientRect(), q = point.clone().project(cam);
+    return new T.Vector2(r.left+(q.x+1)*r.width/2,r.top+(1-q.y)*r.height/2);
+  }
+  function onMatch(e) {
+    if (state !== "out" || !stick.visible) return false;
+    const start = pixel(stick.position), end = pixel(stick.localToWorld(new V(.535,0,0)));
+    const line = end.sub(start), d = new T.Vector2(e.clientX,e.clientY).sub(start);
+    const u = T.MathUtils.clamp(d.dot(line)/Math.max(1,line.lengthSq()),0,1);
+    return d.distanceTo(line.multiplyScalar(u)) <= (e.pointerType==="touch" ? 18 : 10);
+  }
   function hit(e) {
+    if (onMatch(e)) return "火柴";
     mouse.set(
       (e.clientX / innerWidth) * 2 - 1,
       1 - (e.clientY / innerHeight) * 2,
@@ -961,7 +953,6 @@ export function build(host, api) {
     藏书: "走进角色回廊",
     放大镜: "陆离　·　复核现场",
     怀表: "拿起怀表",
-    放映机: "试映 8mm 胶片",
     片库锁: "私人片库　·　查看锁盘",
     底片: "查看底片",
     洗印: "查看照片",
@@ -974,20 +965,28 @@ export function build(host, api) {
   };
   let hover = "";
   surface.onpointerdown = (e) => {
+    if (down) return;
     surface.setPointerCapture(e.pointerId);
     down = {
       at: performance.now(),
       wallX,
       x: e.clientX,
       y: e.clientY,
-      key: hit(e),
+      key: hit(e), pointer: e.pointerId,
       pan,
       spin,
       tilt,
       pull,
     };
+    if (down.key === "火柴" && stick.visible) {
+      moveMatch = true;
+      down.grip = pixel(stick.position).sub(new T.Vector2(e.clientX,e.clientY));
+      down.depth = Math.max(2.08,stick.position.z);
+      surface.style.cursor = "grabbing";
+    }
   };
   surface.onpointermove = (e) => {
+    if (down && e.pointerId !== down.pointer) return;
     px = e.clientX / innerWidth - 0.5;
     py = e.clientY / innerHeight - 0.5;
     if (!down) {
@@ -1001,62 +1000,34 @@ export function build(host, api) {
       pan = T.MathUtils.clamp(down.pan - (dx / innerWidth) * 5, -3.7, 4.3);
       tilt = T.MathUtils.clamp(down.tilt + (dy / innerHeight) * 2, -0.54, 0.56);
     }
-    if (
-      state === "gallery" &&
-      selected < 0 &&
-      (!down.key?.startsWith("role") ||
-        performance.now() - down.at < 320 ||
-        down.panning)
-    ) {
+    if (state === "gallery" && selected<0 && Math.hypot(dx,dy)>7) {
       down.panning = true;
       wallX = down.wallX - (dx / innerHeight) * 5.7;
     }
     if (state === "inspect") spin = down.spin + dx * 0.01;
     if (state === "out" && down.key?.startsWith("火柴")) {
+      if (!down.grip) return;
+      const tip = new T.Vector2(e.clientX,e.clientY).add(down.grip);
+      const r = surface.getBoundingClientRect();
+      mouse.set(2*(tip.x-r.left)/r.width-1,1-2*(tip.y-r.top)/r.height);
+      ray.setFromCamera(mouse,cam);
+      ray.ray.at((down.depth-ray.ray.origin.z)/ray.ray.direction.z,stick.position);
       if (match === 2) {
-        const a = matches.localToWorld(new V(-0.35, 0, 0.24)),
-          b = matches.localToWorld(new V(0.35, 0, 0.24));
-        const screen = (p) => {
-          let q = p.clone().project(cam);
-          return new T.Vector2(
-            ((1 + q.x) * innerWidth) / 2,
-            ((1 - q.y) * innerHeight) / 2,
-          );
-        };
-        let start = screen(a),
-          axis = screen(b).sub(start),
-          delta = new T.Vector2(e.clientX, e.clientY).sub(start),
-          u = T.MathUtils.clamp(delta.dot(axis) / axis.lengthSq(), 0, 1);
-        if (
-          delta.distanceTo(axis.clone().multiplyScalar(u)) <
-          Math.max(15, axis.length() * 0.14)
-        ) {
-          moveMatch = true;
-          stick.position.copy(a.lerp(b, u));
-          stick.position.z += 0.055;
+        const start = pixel(matches.localToWorld(new V(-.35,0,.24)));
+        const line = pixel(matches.localToWorld(new V(.35,0,.24))).sub(start);
+        const d = tip.clone().sub(start);
+        const u = T.MathUtils.clamp(d.dot(line)/line.lengthSq(),0,1);
+        if (d.distanceTo(line.clone().multiplyScalar(u)) < Math.max(9,line.length()*.11)) {
           down.origin ??= u;
-          if (Math.abs(u - down.origin) > 0.28) {
-            match = 3;
-            api.tone(970, 0.13);
+          if (Math.abs(u-down.origin) > .28) {
+            match=3;
+            api.tone(970,.13);
           }
-        } else down.origin = null;
-      } else if (match === 3) {
-        moveMatch = true;
-        matchAim
-          .set(
-            (e.clientX / innerWidth) * 2 - 1,
-            1 - (e.clientY / innerHeight) * 2,
-            0.5,
-          )
-          .unproject(cam)
-          .sub(cam.position)
-          .normalize();
-        stick.position
-          .copy(cam.position)
-          .addScaledVector(matchAim, (1.08 - cam.position.z) / matchAim.z);
+        } else down.origin=null;
       }
       return;
     }
+    if (state === "out" && match >= 2 && !["胶片","片盘","摄影机","舱盖"].includes(down.key)) return;
     if (state === "open" || state === "out") {
       pull = T.MathUtils.clamp(
         down.pull + dx / Math.min(innerWidth * 0.32, innerHeight * 0.51),
@@ -1077,19 +1048,10 @@ export function build(host, api) {
       api.tone(480);
       return;
     }
-    if (state === "projector") {
-      projecting = true;
-      api.screen(() => {
-        projecting = false;
-      });
-      api.tone(122);
-      return;
-    }
     if (state === "desk") {
       if (name === "藏书") return mode("gallery");
       if (name === "放大镜") return mode("case");
       if (name === "怀表") return mode("watch");
-      if (name === "放映机") return mode("projector");
     }
     if (state === "safe" && name?.startsWith("dial")) {
       dialTurn(+name.slice(4));
@@ -1135,24 +1097,12 @@ export function build(host, api) {
     }
   }
   surface.onpointerup = (e) => {
-    if (!down) return;
+    if (!down || e.pointerId !== down.pointer) return;
+    surface.style.cursor = "grab";
     let dx = e.clientX - down.x,
       dy = e.clientY - down.y;
+    if (state === "gallery" && down.panning) {down=null;return}
     if (
-      state === "gallery" &&
-      !down.panning &&
-      Math.hypot(dx, dy) > 12 &&
-      down.key?.startsWith("role")
-    ) {
-      let to = hit(e);
-      if (to?.startsWith("role")) {
-        let a = order.indexOf(+down.key.slice(4)),
-          b = order.indexOf(+to.slice(4));
-        [order[a], order[b]] = [order[b], order[a]];
-        localStorage.setItem("wallOrder", JSON.stringify(order));
-        api.tone(720);
-      }
-    } else if (
       state === "safe" &&
       down.key?.startsWith("dial") &&
       Math.abs(dy) > 8
@@ -1165,7 +1115,7 @@ export function build(host, api) {
       moveMatch = false;
       if (match === 3) {
         if (
-          hit(e) === "胶片" ||
+          (down.grip && pieces.some(p => pixel(p.getWorldPosition(new V())).distanceTo(pixel(stick.position)) < Math.max(16,innerHeight*.045))) ||
           pieces.some(
             (p) =>
               p.getWorldPosition(new V()).distanceTo(stick.position) < 0.28,
@@ -1174,6 +1124,7 @@ export function build(host, api) {
           mode("burn");
       } else handleMatch();
     } else if (state === "open" || state === "out") {
+      if (state === "out" && match >= 2 && !["胶片","片盘","摄影机","舱盖"].includes(down.key)) { down=null; return; }
       if (state === "out" && dx < -28 && dy < 25) {
         pull = 0;
         mode("run");
@@ -1184,7 +1135,7 @@ export function build(host, api) {
     }
     down = null;
   };
-  surface.onpointercancel = () => (down = null);
+  surface.onpointercancel = () => { down=null; moveMatch=false; surface.style.cursor="grab"; };
   function back() {
     if (state === "desk") return;
     mode("desk");
@@ -1227,7 +1178,7 @@ export function build(host, api) {
     if (mobile && t - previous < 30) return;
     let dt = Math.min(0.075, (t - previous) / 1000);
     previous = t;
-    if (api.paused() && !projecting) return;
+    if (api.paused() || viewer) return;
     elapsed += dt;
     let f = 1 - Math.exp(-dt * 5),
       aspect = innerWidth / innerHeight;
@@ -1260,16 +1211,6 @@ export function build(host, api) {
       messages.watch = clockReverse
         ? "时间倒流　·　轻触恢复"
         : "轻触表盘，让时间倒流";
-    }
-    if (state === "projector") {
-      target.set(-6.53, 1.9, portrait ? 6.8 : 3.95);
-      look.set(-6.54, 1.08, 0);
-      messages.projector = "轻触机身查看放映窗";
-    }
-    beam.visible = projecting;
-    if (projecting) {
-      spinners.forEach((o) => (o.rotation.x += dt * 4));
-      beam.material.opacity = 0.12 + 0.04 * Math.sin(t * 0.17);
     }
     hands.forEach(
       ([o, rate]) =>
@@ -1359,7 +1300,7 @@ export function build(host, api) {
       [
         "点开火柴盒，或把胶片向左推回放映",
         "从抽屉取一根火柴",
-        "拖火柴头沿盒侧横擦，再拖向胶片",
+        "抓住火柴杆，让红头沿盒侧横擦",
         "把火苗拖到胶片，或轻触胶片点燃",
       ][match] + "　·　← 装回";
 
@@ -1397,7 +1338,6 @@ export function build(host, api) {
     inspect,
     safe: () => mode("safe"),
     gallery: () => mode("gallery"),
-    projector: () => mode("projector"),
     watch: () => mode("watch"),
     door: () => mode("window"),
     dispose() {

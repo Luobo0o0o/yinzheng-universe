@@ -76,7 +76,14 @@ section,
     linear-gradient(#04051288, transparent 20% 75%, #04030ad9),
     radial-gradient(ellipse, transparent 48%, #06051266);
 }
+.home #world {overflow:clip}
+.home #set {
+  translate:calc(-50% + var(--drift,0%)) -50%;
+  width:max(102vw,181.34vh);
+  height:max(102vh,57.375vw);
+}
 .home #world:after {
+  inset:-2px;
   background:
     linear-gradient(90deg, #030a15aa, transparent 65%),
     linear-gradient(#04051252, transparent 25% 72%, #030611ca);
@@ -419,7 +426,7 @@ img {
 @media (max-aspect-ratio: 1/1) {
   .home #set {
     width: 155vh;
-    left: 42%;
+    left: max(42%, calc(100% - 52vh));
     translate: -66% -50%;
   }
   .home #world:after {
@@ -563,3 +570,18 @@ img {
     bottom: 2vh;
   }
 }
+
+body:has(.finder) :is(#brand,#bag){visibility:hidden!important}
+section:has(.finder){padding:0!important;background:#070605;overflow:hidden;backdrop-filter:none}
+section:has(.finder) article{width:100%;animation:none}
+.finder{position:relative;width:min(100vw,177.77dvh);aspect-ratio:16/9;margin:auto;background:#060504;color:#eedabb;overflow:hidden;animation:gateOpen .48s ease-out}
+@keyframes gateOpen{from{clip-path:inset(49% 9% round 16px)}to{clip-path:inset(0)}}
+.finder video,.finder .gate{position:absolute;inset:0;width:100%;height:100%;max-height:none}
+.finder .gate{pointer-events:none;background:radial-gradient(ellipse,#0000 46%,#08050299 100%),linear-gradient(#06050499,transparent 17%,transparent 80%,#060504df);box-shadow:inset 0 0 4vmin #050403}
+.finder .gate:before{content:"";position:absolute;inset:7% 5% 11%;border:1px solid #ffedcf88;mask:conic-gradient(at 22px 22px,transparent 0 75%,black 0) 0 0/51% 51% no-repeat,linear-gradient(black,black) right top/22px 1px no-repeat,linear-gradient(black,black) right top/1px 22px no-repeat,linear-gradient(black,black) left bottom/22px 1px no-repeat,linear-gradient(black,black) left bottom/1px 22px no-repeat,linear-gradient(black,black) right bottom/22px 1px no-repeat,linear-gradient(black,black) right bottom/1px 22px no-repeat}
+.finder small{position:absolute;left:8%;top:6%;font-size:clamp(10px,1.6vmin,14px);text-shadow:0 1px 3px black}
+.finder footer{position:absolute;bottom:1%;left:6%;right:8%;display:flex;align-items:center;gap:2vw;font:12px monospace}
+.finder progress{flex:1;min-width:0;height:2px;accent-color:#ebc993}
+.finder button{background:none;border:none;box-shadow:none;color:inherit;font-size:13px;padding:9px;text-shadow:0 1px 3px black}
+.finder .startReel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#130f0bba;border:1px solid #e8cfaa99;border-radius:30px;padding:12px 25px;letter-spacing:.18em}
+section:has(.finder) #close{display:none}

@@ -226,19 +226,6 @@ export function build(host, api) {
       mesh(g, cloth, mat(0x770d22, 0.1, 0.69), 0, 0, 0);
       for (let i of [-1, 1]) cyl(g, gold, i * 2.65, 0, 0.2, 0.033, 5.8);
     }
-    const stageWall = group(scene, 0, 2.17, -3.93, "帷幕");
-    box(stageWall, wood, 0, 0, 0, 1.96, 3.34, 0.14);
-    box(stageWall, gold, 0, 0, 0.082, 1.88, 3.26, 0.035);
-    let portraitMap = new T.TextureLoader().load("art/stage-portrait.jpg");
-    portraitMap.colorSpace = T.SRGBColorSpace;
-    mesh(
-      stageWall,
-      new T.PlaneGeometry(1.8, 3.2),
-      new T.MeshBasicMaterial({ map: portraitMap }),
-      0,
-      0,
-      0.11,
-    );
     const vanity = group(scene, -2.53, 0, -0.12, "妆镜");
     vanity.rotation.y = 0.22;
     box(vanity, wood, 0, 0.78, 0, 2.86, 0.19, 1.36);

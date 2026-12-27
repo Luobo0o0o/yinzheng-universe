@@ -205,7 +205,7 @@ async function go(n) {
     : "background:none";
   set.offsetWidth;
   set.style.transition = "";
-  world.scrollLeft = (world.scrollWidth - innerWidth) / 2;
+  world.scrollLeft = n === 0 ? 0 : (world.scrollWidth - innerWidth) / 2;
   if (n === 1) {
     await mountStudio();
     loader.hidden = true;
@@ -229,7 +229,7 @@ async function go(n) {
       (won.length
         ? "<p>" + btn("继续探索 · " + won.length + "/9", "go(1)") + "</p>"
         : "") +
-      "</div><footer><span>DEC　30　 ───　 00 : 00</span><span>✧　满不州里　✧</span></footer>";
+      "</div><footer><span>DEC　30　 ───　 00 : 00</span><span>✧　满不洲里　✧</span></footer>";
     set.onclick = booth;
     return;
   }
@@ -242,7 +242,6 @@ function directory() {
       (room === 1
         ? btn("私人片库", "closeBox();studio.safe()") +
           btn("查看票根", "stub()") +
-          btn("8mm 放映机", "closeBox();studio.projector()") +
           btn("怀表", "closeBox();studio.watch()")
         : "") +
       points[room]
@@ -261,11 +260,7 @@ function look() {
   set.style.transformOrigin = "66% 36%";
   set.style.transform = set.style.transform ? "" : "scale(1.5)";
 }
-function stub() {
-  show(
-    '<div class="paper"><small>午夜电影院　·　存根</small><h2>尹正宇宙颁奖典礼</h2>十二月三十日　／　12 排　30 座</div>',
-  );
-}
+function stub(){ticket(true)}
 function gram() {
   recordRoom();
 }
@@ -292,22 +287,24 @@ function booth() {
     dispense();
   }, 1050);
 }
-function ticket(back = false, big = false) {
-  show(
-    '<div class="paper ticket" style="width:' +
-      (big ? "min(92vw,580px)" : "min(80vw,445px)") +
-      '"><aside>№ 1230　✧</aside>' +
-      (back
-        ? "<p>仅限一人入梦</p><h2>电影本身就是一场梦</h2>请保留票根"
-        : "ADMIT ONE<h2>尹正宇宙颁奖典礼</h2>十二月三十日　午夜零点<br>12 排　30 座") +
-      "</div>" +
-      btn("翻面", "ticket(" + !back + "," + big + ")") +
-      btn(big ? "缩小" : "放大", "ticket(" + back + "," + !big + ")") +
-      "<p>向下拖动电影票，或轻触检票口</p>" +
-      btn("━━　检票口　━━", "admit()", "slot"),
-  );
-  let t = $(".ticket");
-  t.animate([{ transform: "rotateY(90deg)" }, { transform: "none" }], 400);
+function ticket(stored=false) {
+  show('<div class="ticket" role="img"></div><button class="flipTicket">翻面</button>'+
+    (stored?'':'<p>向下拖动电影票，或轻触检票口</p>'+btn("━━　检票口　━━","admit()","slot")));
+  const t=$(".ticket"),flip=$(".flipTicket");
+  let back=false;
+  function face(){
+    t.replaceChildren(printTicket(back));
+    t.setAttribute("aria-label",back?"电影本身就是一场梦 · 仅限一人入梦":"尹正宇宙颁奖典礼 · 十二月三十日 午夜零点 · 12排30座");
+  }
+  face();
+  flip.onclick=async()=>{
+    flip.disabled=true;
+    await t.animate([{transform:"rotateY(0)"},{transform:"rotateY(90deg)"}],160).finished;
+    back=!back;face();
+    await t.animate([{transform:"rotateY(-90deg)"},{transform:"rotateY(0)"}],160).finished;
+    flip.disabled=false;
+  };
+  if(stored){t.style.cursor="default";return}
   drag(
     t,
     (x, y) =>
@@ -361,6 +358,47 @@ function game(html) {
       "</p>",
   );
 }
+
+function archivalReel(previewOnly=false) {
+  show(`<div class="finder"><video playsinline preload="auto" aria-label="小岛幸夫 · 档案短片"></video>
+    <div class="gate"></div><small>档案室　 /　 01　　小岛幸夫</small>
+    <button class="startReel">开始放映</button>
+    <footer><button class="hold">暂停</button><time>00:00</time><progress max="19" value="0"></progress>
+    <button class="leave">${previewOnly?"回到档案室":"查看证书"} ›</button></footer></div>`);
+  const v=panel.querySelector("video"), gate=panel.querySelector(".startReel"), hold=panel.querySelector(".hold");
+  const leave=()=>previewOnly?closeBox():cert(0);
+  panel.querySelector(".leave").onclick=leave;
+  let alive=true;
+  function pauseLabel(text) { gate.textContent=text; gate.hidden=false; hold.hidden=true; }
+  function start() {
+    if(v.error) v.load();
+    pauseLabel("放映准备中…");
+    v.play().catch(()=>{if(alive && !v.error && v.paused) pauseLabel("轻触放映")});
+  }
+  gate.onclick=start;
+  hold.onclick=()=>v.pause();
+  v.onclick=()=>v.paused?start():v.pause();
+  v.onplaying=()=>{gate.hidden=true; hold.hidden=false};
+  v.onwaiting=()=>pauseLabel("缓冲中…");
+  v.onpause=()=>{if(!v.ended && !v.error) pauseLabel("继续放映")};
+  v.onerror=()=>pauseLabel("加载中断 · 重新放映");
+  v.onended=leave;
+  v.ontimeupdate=()=>{
+    panel.querySelector(".finder progress").value=v.currentTime;
+    panel.querySelector(".finder time").textContent="00:"+String(Math.floor(v.currentTime)).padStart(2,"0");
+  };
+  const hide=()=>{if(document.hidden)v.pause()};
+  document.addEventListener("visibilitychange",hide);
+  stop=()=>{
+    alive=false;
+    document.removeEventListener("visibilitychange",hide);
+    v.onended=v.ontimeupdate=v.onpause=v.onerror=v.onplaying=v.onwaiting=null;
+    v.pause();v.removeAttribute("src");v.load();
+  };
+  v.src=cfg.videos[0];
+  volume();
+  if(previewOnly) pauseLabel("开始放映"); else start();
+}
 function win(burned = false) {
   if (!won.includes(id)) {
     won.push(id);
@@ -368,6 +406,7 @@ function win(burned = false) {
     update();
   }
   if (id === 0 && burned === true) return cert(0);
+  if (id === 0 && cfg.videos[0]) return archivalReel();
   let src = cfg.videos[id];
 
   if (!src) return cert(id);
@@ -410,7 +449,7 @@ function cert(k) {
       name +
       "</div>" +
       (last ? "十二月三十日　·　生日快乐" : "《" + title + "》") +
-      "<hr>满不州里　 ·　 12.30</div>" +
+      "<hr>满不洲里　 ·　 12.30</div>" +
       (last
         ? btn("回到星空", "closeBox()")
         : special() + btn("奖项册", "shelf()") + btn("继续探索", "closeBox()")),
@@ -475,7 +514,7 @@ addEventListener("pointermove", (e) => {
     e.pointerType === "mouse" &&
     innerWidth > innerHeight
   )
-    set.style.translate = -50 + (e.clientX / innerWidth - 0.5) * 0.9 + "% -50%";
+    set.style.setProperty("--drift", Math.max(-.45, Math.min(.45, (e.clientX / innerWidth - .5) * .9))+"%");
 });
 let dust = $("#dust"),
   dc = dust.getContext("2d");
@@ -504,6 +543,7 @@ const gardenPreview =
 window.addEventListener("DOMContentLoaded", async () => {
   clearTimeout(watchdog);swim("放映就绪",100);
   const target = {
+    camera: 1, reel: 1,
     gallery: 1,
     script: 1,
     records: 2,
@@ -518,6 +558,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   if (typeof target !== "number") return go(0);
   await go(target);
   if (!studio) return;
+  if(preview==="camera") play(0);
+  if(preview==="reel") archivalReel(true);
   if (preview === "rally") play(6);
   if (preview === "makeup") play(3);
   if (preview === "gallery") studio.gallery();
@@ -550,7 +592,6 @@ async function mountStudio() {
       earned: (n) => won.some((i) => roles[i][0] === n),
       paused: () => !panel.hidden,
       coast: () => go(3),
-      screen: (fn) => projection(cfg.projector, false, fn),
       done: (burned) => {
         id = 0;
         win(burned);
@@ -560,37 +601,6 @@ async function mountStudio() {
     console.error(e);
     host.querySelector("output").textContent =
       "三维场景加载失败，请开启 WebGL 2 后刷新";
-  }
-}
-function projection(src, isRole = false, onExit = () => {}) {
-  show(
-    (src
-      ? "<video playsinline controls autoplay></video>"
-      : '<div class="leader"><b>8</b></div><p>' +
-        (isRole ? "小岛幸夫 · 角色视频待装片" : "8 mm · 放映机尚未装片") +
-        "</p>") +
-      (isRole
-        ? btn("查看证书", "cert(0)") + btn("重新检查", "play(0)")
-        : btn("收起银幕", "closeBox()")),
-  );
-  if (src) {
-    let v = $("video");
-    v.src = src;
-    volume();
-    v.onerror = () => (v.outerHTML = "<p>暂时无法放映，请检查片源。</p>");
-    stop = onExit;
-  } else {
-    let count = 8,
-      h = setInterval(() => {
-        let b = $(".leader b");
-        if (!b) return;
-        b.innerText = --count || "END";
-        if (!count) clearInterval(h);
-      }, 490);
-    stop = () => {
-      clearInterval(h);
-      onExit();
-    };
   }
 }
 async function mountVenue(n) {
@@ -655,4 +665,3 @@ function emblem(k,certificate=false){
  }
  return '<svg aria-hidden="true" viewBox="'+(certificate?'-38 -23 76 46':'-13 -13 26 26')+'" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="currentColor">'+(certificate?wheat+'<g transform="scale(-1 1)">'+wheat+'</g>':'')+'<path transform="translate(-12 -12)" fill="none" stroke-width="1.6" d="'+d+'"/></svg>'
 }
-

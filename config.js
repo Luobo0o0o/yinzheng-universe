@@ -10,8 +10,7 @@ const roles = [
   ["袁华", "夏洛特烦恼", "最佳一叉入魂奖", "⚓︎", "#194877", 1],
 ];
 const cfg = {
-  videos: Array(9).fill(""), // 仅填写确认后的角色混剪路径
-  projector: "",
+  videos: ["media/archive-01.mp4", ...Array(8).fill("")], // 仅填写确认后的角色混剪路径
   song: "",
   records: [],
   letter: "",

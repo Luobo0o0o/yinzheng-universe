@@ -6,7 +6,14 @@ function stationery(content) {
   );
   return document.querySelector(".stationery");
 }
+const letterEndpoint = location.hostname.endsWith(".github.io") ? "" : "/api/letters";
+function mailboxUnavailable(){
+ if(letterEndpoint)return false;
+ stationery("<h2>草原邮局尚未开放</h2><p>暂时无法投递或抽取信件。你可以继续欣赏花园和星空。</p>"+btn("回到花园","closeBox()"));
+ return true;
+}
 function writePost() {
+  if(mailboxUnavailable())return;
   const paper = stationery(`<form><h2>给尹正的一封信</h2>
  <textarea maxlength="3000" placeholder="在这里写下想说的话，或附上一张手写信照片…" aria-label="正文"></textarea>
  <div class="attach"><label>＋ 添加手写信<input type="file" accept="image/jpeg,image/png,image/webp" hidden></label><button type="button" hidden>移除照片</button>
@@ -70,11 +77,13 @@ function writePost() {
     controls.forEach((el) => (el.disabled = true));
     status.textContent = "正在投递…";
     try {
-      const res = await fetch("/api/letters", {
+      const res = await fetch(letterEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ signed, body, photo, shared }),
       });
+      if ([404,405,501].includes(res.status)) throw Error("offline");
+      if (res.status===413) throw Error("large");
       if (res.status !== 201 || (await res.json()) !== true) throw Error();
       if (paper.isConnected)
         stationery(
@@ -85,16 +94,17 @@ function writePost() {
             "</p>" +
             btn("回到花园", "closeBox()"),
         );
-    } catch {
-      status.textContent = "未能确认投递，请检查连接后重试。";
+    } catch (error) {
+      status.textContent = error.message==="offline"?"当前站点未连接信箱服务，信件尚未投递。":error.message==="large"?"照片过大，请换一张较小的照片。":"未能确认投递，请检查连接后重试。";
       controls.forEach((el) => (el.disabled = false));
     }
   };
 }
 async function drawPost() {
+  if(mailboxUnavailable())return;
   const paper = stationery("<h2>正在抽信…</h2>");
   try {
-    const res = await fetch("/api/letters/random", { cache: "no-store" });
+    const res = await fetch(letterEndpoint+"/random", { cache: "no-store" });
     if (!res.ok) throw Error();
     const letter = await res.json();
     if (!paper.isConnected) return;

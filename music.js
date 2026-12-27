@@ -69,7 +69,7 @@ function deckAudio(a) {
 }
 async function recordRoom() {
   show(
-    '<div class="recordroom"><small>满不州里　·　私人唱片室</small><div id="turntable"><button class="disc" aria-label="播放或暂停"><span aria-hidden="true">●</span></button><i></i></div><p id="trackName">把唱片拖到转盘，或轻触唱片播放</p><div id="tracks"></div><label class="import">装入本机歌曲与封面<input type="file" accept="audio/*,image/*" multiple hidden></label><button id="aqua">切回背景音乐 · Aqua</button></div>',
+    '<div class="recordroom"><small>满不洲里　·　私人唱片室</small><div id="turntable"><button class="disc" aria-label="播放或暂停"><span aria-hidden="true">●</span></button><i></i></div><p id="trackName">把唱片拖到转盘，或轻触唱片播放</p><div id="tracks"></div><label class="import">装入本机歌曲与封面<input type="file" accept="audio/*,image/*" multiple hidden></label><button id="aqua">切回背景音乐 · Aqua</button></div>',
   );
   let a = opening,
     rack = $("#tracks"),
