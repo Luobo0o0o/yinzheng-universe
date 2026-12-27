@@ -639,3 +639,30 @@ h1 em {
   user-select: none;
   touch-action: none;
 }
+
+
+.trophy:before,.trophy:after{content:none}
+.award .trophy{line-height:0;color:var(--ink)}
+.trophy svg{width:min(156px,42vw);height:auto;fill:currentColor;stroke-width:.75}
+.shelf button svg{display:block;width:29px;margin:0 auto 9px}
+.shelf button b,.shelf button small{display:block;letter-spacing:0;font-weight:400}
+.shelf button small{font-size:11px;margin-top:6px;opacity:.83}
+.shelf button{font-size:clamp(11px,2.93vw,15px);margin:3px;padding:14px 1px}
+#close{font-size:0!important;letter-spacing:0;box-sizing:border-box}
+#close:before,#close:after{content:'';position:absolute;left:50%;top:50%;width:17px;height:1.5px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
+#close:after{transform:translate(-50%,-50%) rotate(-45deg)}
+
+
+.roleView::backdrop{background:#100909e8}
+dialog.roleView[open]{position:fixed;inset:0;margin:auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:9px;width:min(92vw,950px);height:92vh;height:92dvh;max-width:none;max-height:none;padding:12px 0;border:0;text-align:center;color:#ffe4ad;background:none;touch-action:auto;pointer-events:auto}
+.roleView .caption,.roleView small{font:13px/1.5 serif;letter-spacing:.08em}
+.roleView strong{font:24px/1.2 serif;letter-spacing:.17em}
+.roleView .still{display:flex;overflow:auto;min-height:0;touch-action:pan-x pan-y;align-items:center;justify-content:center;padding:17px}
+.roleView .still img{pointer-events:auto;display:block;width:auto;height:auto;max-height:100%;max-width:100%;object-fit:contain;box-shadow:0 0 0 1px #ab7a47,0 0 0 5px #291910,0 0 0 6px #826143;cursor:zoom-in;touch-action:pan-x pan-y}
+.roleView.zoom .still{display:block}
+.roleView.zoom .still img{max-width:none;max-height:none;margin:auto;cursor:zoom-out}
+.roleView.lit img{animation:gilt 2s infinite alternate}
+.roleView.lit .watch{border:1px solid #ffe5ae;background:#ffdfa0;color:#391e0c}
+.roleView .roleActions{display:flex;justify-content:center;gap:10px}
+.roleView .roleActions button{margin:0;padding:12px;font-size:14px;letter-spacing:.04em}
+@keyframes gilt{from{box-shadow:0 0 0 2px #e7ab45,0 0 12px #ffbd57aa}to{box-shadow:0 0 0 2px #fff4c4,0 0 0 5px #84501a,0 0 0 6px #f8ca70,0 0 19px #ffc848}}

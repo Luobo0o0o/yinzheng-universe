@@ -118,36 +118,11 @@ async function handShow(burst, retried = false) {
     await video.play();
     clearTimeout(timer);
     if (!active) return;
-    badge.textContent = "载入手势识别库 · 轻触取消";
-    timer = setTimeout(() => {
-      if (active) fail(Error("等待超时，可关闭后用手指放烟花"));
-    }, 60000);
-    stage = "载入识别库";
-    let { HandLandmarker, FilesetResolver } = await import("./art/vision.js");
-    if (!active) return;
-    stage = "下载手势资源";
-    let files = await FilesetResolver.forVisionTasks("art/wasm");
-    let sizes = [0, 0];
-    let [binary, weights] = await Promise.all(
-      [files.wasmBinaryPath.split("/").pop() + ".bin", "hand.bin"].map(
-        async (url, i) => {
-          const packed = await bytes(
-            url,
-            (n) => {
-              sizes[i] = n;
-              if (active)
-                badge.textContent =
-                  "手势资源 " +
-                  Math.min(99, Math.floor((sizes[0] + sizes[1]) / 88300)) +
-                  "% · 轻触取消";
-            },
-            AbortSignal.timeout(48000),
-          );
-          return unzip(packed);
-        },
-      ),
-    );
-    if (!active) return;
+    stage="下载手势资源"
+    badge.textContent="正在准备手势 · 轻触取消"
+    const {HandLandmarker,files,binary,weights}=await prepareGesture(msg=>{if(active)badge.textContent=msg})
+    if(!active)return
+    timer=setTimeout(()=>{if(active)fail(Error("模型启动超时"))},30000)
     stage = "启动手势识别";
     badge.textContent = "正在启动手势识别 · 轻触取消";
     const wasmURL = URL.createObjectURL(
@@ -279,3 +254,74 @@ async function handShow(burst, retried = false) {
     if (active) fail(err);
   }
 }
+
+
+const handParts=new Map(),handListeners=new Set()
+let loadingHands,handStatus=''
+async function prepareGesture(report){
+ if(report){handListeners.add(report);if(handStatus)report(handStatus)}
+ try{
+  loadingHands ||= fetchGesture().catch(e=>{loadingHands=null;throw e})
+  const result=await loadingHands
+  return {...result,files:{...result.files}}
+ }finally{handListeners.delete(report)}
+}
+async function fetchGesture(){
+ const {FilesetResolver,HandLandmarker}=await import('./art/vision.js')
+ const files=await FilesetResolver.forVisionTasks('art/wasm')
+ const kind=files.wasmBinaryPath.includes('nosimd')?'basic':'simd'
+ const packed=!!window.DecompressionStream
+ const groups=packed?[[kind,kind==='basic'?2941141:2945420],['hand',5882509]]:[[files.wasmBinaryPath,0],['art/hand.task',0]]
+ const queue=[],sizes=new Map(),total=groups[0][1]+groups[1][1]
+ function progress(){
+ const pct=total?Math.floor(100*[...sizes.values()].reduce((a,b)=>a+b,0)/total):0
+ handStatus='准备手势 '+(total?pct+'%':'')+' · 轻触取消'
+ handListeners.forEach(fn=>fn(handStatus))
+ }
+ const lists=groups.map(([key,size])=>{
+ const list=[]
+ for(let i=0;i===0||i*393216<size;i++){
+ const url=packed?'gesture-v1/'+key+i+'.bin':key
+ list.push(url)
+ if(handParts.has(url))sizes.set(url,handParts.get(url).size)
+ else queue.push([url,Math.min(393216,size-i*393216)])
+ }
+ return list
+ })
+ progress()
+ async function worker(){
+ while(queue.length){
+ const [url,len]=queue.shift()
+ for(let attempt=0;attempt<3;attempt++){
+ let ctrl=new AbortController(),timer
+ function reset(){clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),24000)}
+ try{
+ reset()
+ const r=await fetch(url,{cache:attempt?'reload':'force-cache',signal:ctrl.signal,priority:handListeners.size?'high':'low'})
+ if(!r.ok)throw Error('HTTP '+r.status)
+ let parts=[],n=0
+ if(r.body?.getReader){
+ const reader=r.body.getReader()
+ while(true){
+ let {done,value}=await reader.read()
+ if(done)break
+ reset();parts.push(value);n+=value.length;sizes.set(url,n);progress()
+ }
+ }else parts.push(await r.blob())
+ const b=new Blob(parts)
+ if(!b.size||len&&b.size!==len)throw Error('分段不完整')
+ handParts.set(url,b);sizes.set(url,b.size);progress();break
+ }catch(e){if(attempt===2){queue.length=0;throw e}}finally{clearTimeout(timer)}
+ }
+ }
+ }
+ const states=await Promise.allSettled([worker(),worker(),worker()])
+ for(const s of states)if(s.status==='rejected')throw s.reason
+ const [binary,weights]=await Promise.all(lists.map(list=>{
+ const b=new Blob(list.map(url=>handParts.get(url)))
+ return packed?unzip(b):b
+ }))
+ handParts.clear()
+ return {binary,weights,files,HandLandmarker}
+}
+

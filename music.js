@@ -16,30 +16,30 @@ const playlist = [
 const sessionSongs = {};
 async function musicList() {
   const media = {
-    "Nine's": { cover: "media/唱片/Nine's.jpg", src: "stream/0.mp3" },
-    一剪梅: { cover: "media/唱片/一剪梅.jpg", src: "stream/1.mp3" },
-    与我并肩: { cover: "media/唱片/与我并肩.jpg", src: "stream/2.mp3" },
-    回到唐人街: { cover: "media/唱片/回到唐人街.jpg", src: "stream/3.mp3" },
+    "Nine's": { cover: "media/唱片/Nine's.jpg", src: "radio/0.mp3" },
+    一剪梅: { cover: "media/唱片/一剪梅.jpg", src: "radio/1.mp3" },
+    与我并肩: { cover: "media/唱片/与我并肩.jpg", src: "radio/2.mp3" },
+    回到唐人街: { cover: "media/唱片/回到唐人街.jpg", src: "radio/3.mp3" },
     "好春光 (Live)": {
       cover: "media/唱片/好春光 (Live).jpg",
-      src: "stream/4.mp3",
+      src: "radio/4.mp3",
     },
-    存在: { cover: "media/唱片/存在.jpg", src: "stream/5.mp3" },
-    永远不回头: { cover: "media/唱片/永远不回头.jpg", src: "stream/6.mp3" },
+    存在: { cover: "media/唱片/存在.jpg", src: "radio/5.mp3" },
+    永远不回头: { cover: "media/唱片/永远不回头.jpg", src: "radio/6.mp3" },
     "笨小孩 (Live) (Live)": {
       cover: "media/唱片/笨小孩 (Live) (Live).jpg",
-      src: "stream/7.mp3",
+      src: "radio/7.mp3",
     },
     给电影人的情书: {
       cover: "media/唱片/给电影人的情书.jpg",
-      src: "stream/8.mp3",
+      src: "radio/8.mp3",
     },
-    街道办事HOOD: { cover: "media/唱片/街道办事HOOD.jpg", src: "stream/9.mp3" },
-    让我爱你: { cover: "media/唱片/让我爱你.jpg", src: "stream/10.mp3" },
-    跟着感觉走: { cover: "media/唱片/跟着感觉走.jpg", src: "stream/11.mp3" },
+    街道办事HOOD: { cover: "media/唱片/街道办事HOOD.jpg", src: "radio/9.mp3" },
+    让我爱你: { cover: "media/唱片/让我爱你.jpg", src: "radio/10.mp3" },
+    跟着感觉走: { cover: "media/唱片/跟着感觉走.jpg", src: "radio/11.mp3" },
     "风继续吹 (Live)": {
       cover: "media/唱片/风继续吹 (Live).jpg",
-      src: "stream/12.mp3",
+      src: "radio/12.mp3",
     },
   };
   return [...new Set([...playlist, ...Object.keys(media)])].map((title, i) => ({
@@ -204,7 +204,7 @@ async function rally() {
       '</p><button class="primary" id="sprint" disabled>准备音频…</button><p id="audioState"></p></div>',
   );
   const start = $("#sprint"),
-    src = cfg.rallySong || "stream/race.mp3";
+    src = cfg.rallySong || "radio/race.mp3";
   if (!start.isConnected) return;
   if (!src) {
     start.textContent = "未找到本地录音";
@@ -212,18 +212,7 @@ async function rally() {
   }
   try {
     if (rallyFile?.src !== src) {
-      const blob = await bytes(
-        src,
-        (n, total) => {
-          if (start.isConnected)
-            start.textContent =
-              "音轨准备中 " +
-              (total
-                ? Math.floor((n * 100) / total) + "%"
-                : (n / 1e6).toFixed(1) + " MB");
-        },
-        AbortSignal.timeout(45000),
-      );
+      const blob = cfg.rallySong ? await fetch(src).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}) : new Blob([Uint8Array.from(atob(assetsCache.get("track")),c=>c.charCodeAt(0))],{type:"audio/mpeg"});
       if (!start.isConnected) return;
       if (rallyFile) URL.revokeObjectURL(rallyFile.url);
       rallyFile = { src, url: URL.createObjectURL(blob) };
@@ -370,7 +359,7 @@ function race(notes, duration, src, offset) {
   };
   if (src) {
     a.src = src;
-    a.currentTime = offset;
+    a.currentTime = Math.max(0,offset-0.95);
     a.onerror = () => {
       if (a.isConnected) meter.textContent = "音频载入失败，请重新开始";
     };
@@ -383,6 +372,7 @@ function race(notes, duration, src, offset) {
       halt.textContent = "点击继续播放";
     });
   }
+  if(src){playing=true;resume()}
   halt.onclick = () => {
     if (!paused) {
       paused = performance.now();

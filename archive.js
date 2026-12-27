@@ -60,7 +60,7 @@ export function build(host, api) {
   function image(p, url, x, y, z, w, h) {
     const mini=url==="art/case.png"?"card-small":url==="art/4.png"?"print-small":url;
     let map = loader.load(mini,initial=>{
-      if(mini.startsWith("fast/p")||mini==="card-small"||url==="art/wall.png"){
+      if(url==="art/wall.png"){
         const full=new Image()
         full.fetchPriority="low"
         full.onload=()=>{if(alive){initial.image=full;initial.needsUpdate=true}}
@@ -84,7 +84,7 @@ export function build(host, api) {
       c.fillStyle = col;
       c.font = "bold " + size + "px serif";
       c.textAlign = "center";
-      c.fillText(txt, 320, 103);
+      c.fillText(txt, 320, 103,620);
     });
     let o = mesh(
       p,
@@ -594,9 +594,11 @@ export function build(host, api) {
     selected = -1,
     frames3 = [],
     order = JSON.parse(localStorage.getItem("wallOrder") || "[]");
-  if (order.length !== credits.length) order = credits.map((_, k) => k);
+  const newWall=order.length!==credits.length
+  if (newWall) order = credits.map((_, k) => k);
+  const column=i=>i%10+(i>=30?1:0)-4.5
   let openedNames = new Set(
-    JSON.parse(localStorage.getItem("wallRead") || "[]"),
+    JSON.parse(localStorage.getItem("watchedRoles") || "[]"),
   );
   let wallReady = false;
   async function prepare() {
@@ -607,15 +609,16 @@ export function build(host, api) {
       box(gallery, gold, 0, y, 0, 24, 0.036, 0.04);
     for (let x = -10; x <= 10; x += 1.21)
       box(gallery, black, x, 0, -0.023, 0.023, 9, 0.03);
-    const pics = {"万虎": "fast/p0.webp", "包朗": "fast/p1.webp", "周欢歌": "fast/p2.webp", "孙宇强": "fast/p3.webp", "小岛幸夫": "fast/p4.webp", "山鸡": "fast/p5.webp", "明浩": "fast/p6.webp", "李家辉": "fast/p7.webp", "苏三省": "fast/p8.webp", "萧宏": "fast/p9.webp", "袁华": "fast/p10.webp", "邹志勇": "fast/p11.webp", "郑传宗": "fast/p12.webp", "陆离": "fast/p13.webp", "商细蕊": "fast/p14.webp"};
+    const pics = {"万虎": "fast/p0.webp", "包朗": "fast/p1.webp", "周欢歌": "fast/p2.webp", "孙宇强": "fast/p3.webp", "小岛幸夫": "fast/p4.webp", "山鸡": "fast/p5.webp", "明浩": "fast/p6.webp", "李家辉": "fast/p7.webp", "苏三省": "fast/p8.webp", "萧宏": "fast/p9.webp", "袁华": "fast/p10.webp", "邹志勇": "fast/p11.webp", "郑传宗": "fast/p12.webp", "陆离": "fast/p13.webp", "商细蕊": "fast/p14.webp", "金啸天": "fast/p15.webp", "承瑞贝勒": "fast/p16.webp", "素水": "fast/p17.webp", "高酋": "fast/p18.webp", "大河原": "fast/p19.webp", "疯马": "fast/p20.webp", "杨十月": "fast/p21.webp", "唐僧／金蝉子": "fast/p22.webp", "大华哥": "fast/p23.webp", "十二少": "fast/p24.webp", "托尼": "fast/p25.webp", "卡西法": "fast/p26.webp", "光绪帝": "fast/p27.webp", "乔慕渔": "fast/p28.webp", "艾青": "fast/p29.webp", "威廉": "fast/p30.webp", "傅子遇": "fast/p31.webp", "出租车司机": "fast/p32.webp", "金毛": "fast/p33.webp", "青年周东海": "fast/p34.webp", "郎兴": "fast/p35.webp", "渔夫": "fast/p36.webp"};
     if (!alive) return;
-    if (!localStorage.getItem("wallOrder")) {
+    if (newWall) {
+      const core=['金啸天','商细蕊','孙宇强','陆离','周欢歌','明浩','袁华','李家辉','小岛幸夫','承瑞贝勒','杨十月','包朗']
       const ranked = credits
-        .map(([, name], i) => ({ i, has: !!pics[name] }))
+        .map(([, name], i) => ({ i, has:core.includes(name)?20-core.indexOf(name):Number(!!pics[name]) }))
         .sort((a, b) => Number(b.has) - Number(a.has));
       const slots = order
         .slice()
-        .sort((a, b) => Math.abs((a % 11) - 5) - Math.abs((b % 11) - 5));
+        .sort((a, b) => Math.abs(column(a))-Math.abs(column(b)));
       ranked.forEach(({ i }, k) => (order[slots[k]] = i));
     }
     credits.forEach(([year, n, title], i) => {
@@ -662,19 +665,72 @@ export function build(host, api) {
         Math.min(65, 790 / (title.length + 4)),
       );
       let light = ball(o, edge, 0.362, -0.311, 0.083, 0.018, 0.018, 0.018);
-      frames3.push({ o, edge, path, light });
+      
+      const shine=group(o,0,0,.1)
+      const gleam=new T.MeshBasicMaterial({color:0xffefae,transparent:true})
+      for(const [x,y] of [[-.416,.562],[.416,-.562],[.416,.28]]){
+        const glint=group(shine,x,y,0)
+        for(let j=0;j<2;j++){
+          const ray=mesh(glint,new T.OctahedronGeometry(.078),gleam,0,0,0)
+          ray.scale.set(.16,1,.1);ray.rotation.z=j*Math.PI/2
+        }
+      }
+      shine.visible=false
+      frames3.push({o,edge,path,light,shine,gleam});
     });
   }
   function galleryMove() {
     let max = Math.max(0.5, 6.18 - Math.min(5.5, cam.aspect * 2.62));
     wallX = T.MathUtils.clamp(wallX, -max, max);
   }
-  function readPhoto(k) {
-    selected = k;
-    if (k >= 0) {
-      openedNames.add(credits[k][1]);
-      localStorage.setItem("wallRead", JSON.stringify([...openedNames]));
-      api.tone(585);
+
+  let viewer
+  function dismiss(){
+    if(viewer){viewer.close();viewer.remove();viewer=null}
+    selected=-1
+  }
+  function readPhoto(k){
+    dismiss()
+    if(k<0)return
+    selected=k
+    const [year,name,title]=credits[k],path=frames3[k].path
+    const panel=viewer=document.createElement('dialog')
+    panel.className='roleView'
+    panel.innerHTML='<div class="caption">'+year+'　·　《'+title+'》</div><strong>'+name+'</strong><div class="still"><img alt="'+name+'"></div><small aria-live="polite"></small><div class="roleActions"><button class="watch"></button><button class="put">放回相框</button></div>'
+    host.append(panel)
+    panel.showModal()
+    const pic=panel.querySelector('img'),note=panel.querySelector('small'),mark=panel.querySelector('.watch')
+    function sync(){
+      const on=openedNames.has(name)
+      panel.classList.toggle('lit',on)
+      mark.setAttribute('aria-pressed',String(on))
+      mark.textContent=on?'已点亮 · 取消':'看过 · 点亮徽章'
+    }
+    sync()
+    mark.onclick=()=>{
+      if(openedNames.has(name))openedNames.delete(name)
+      else {openedNames.add(name);api.tone(880);setTimeout(()=>api.tone(1320),125)}
+      sync()
+      localStorage.setItem('watchedRoles',JSON.stringify([...openedNames]))
+    }
+    panel.querySelector('.put').onclick=dismiss
+    panel.oncancel=e=>{e.preventDefault();dismiss()}
+    if(path){
+      const big=new Image()
+      note.textContent='正在取出大图…'
+      pic.src=asset(path)
+      big.onload=()=>{
+        if(viewer!==panel)return
+        pic.src=big.src
+        note.textContent=big.naturalWidth+' × '+big.naturalHeight+(Math.max(big.naturalWidth,big.naturalHeight)<1000?'　·　暂用小图':'　·　轻触放大')
+        pic.onclick=()=>panel.classList.toggle('zoom')
+      }
+      big.onerror=()=>{note.textContent='大图加载中断，轻触照片重试';pic.onclick=()=>{note.textContent='重新载入…';big.src=big.src.split('?')[0]+'?r='+Date.now()}}
+      big.fetchPriority='high'
+      big.src=path.replace('fast/','hd/')
+    }else{
+      pic.replaceWith(document.createTextNode('剧照待补'))
+      note.textContent='看过这部作品，也可以点亮徽章'
     }
   }
   function wallView(f) {
@@ -686,11 +742,19 @@ export function build(host, api) {
     look.set(center, 1.8, -1.8);
     frames3.forEach(({ o, edge }, k) => {
       let index = order.indexOf(k),
-        on = openedNames.has(credits[k][1]) || api.earned(credits[k][1]),
+        on = openedNames.has(credits[k][1]),
         focus = selected === k;
-      edge.emissive.setHex(on ? 0x914620 : 0x160804);
-      const x = focus ? wallX : ((index % 11) - 5) * 0.987,
-        y = focus ? 0.09 : (1.5 - Math.floor(index / 11)) * 1.25;
+      
+      const {shine,gleam}=frames3[k]
+      shine.visible=on
+      edge.emissive.setHex(on?0xffac43:0x160804)
+      if(on){
+        const t=performance.now()*.003+k
+        edge.emissiveIntensity=.71+.19*Math.sin(t)
+        shine.children.forEach((star,j)=>star.scale.setScalar(.75+.62*Math.sin(t+j*2)))
+      }
+      const x = focus ? wallX : column(index) * 0.987,
+        y = focus ? 0.09 : (1.5 - Math.floor(index / 10)) * 1.25;
       o.position.lerp(
         new V(x, y, focus ? Math.min(6.55, 9.04 - 1.47 / cam.aspect) : 0.05),
         f,
@@ -711,11 +775,11 @@ export function build(host, api) {
         "　·　轻触放回";
     } else
       messages.gallery =
-        "角色回廊　" +
+        "已点亮　" +
         openedNames.size +
         " / " +
         credits.length +
-        "　·　横拖环顾，轻触取下，按住后拖动换位";
+        "　·　横滑浏览，长按换位";
   }
   const imported = [],
     spinners = [],
@@ -847,7 +911,7 @@ export function build(host, api) {
   function mode(next) {
     if (next !== "gallery") {
       gallery.visible = false;
-      selected = -1;
+      dismiss();
     }
     if (next !== "out") match = 0;
     moveMatch = false;
@@ -1127,6 +1191,7 @@ export function build(host, api) {
   }
   host.querySelector(".backDesk").onclick = back;
   function keys(e) {
+    if(viewer)return;
     if (api.paused()) return;
     if (e.key === "Escape") back();
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -1336,7 +1401,7 @@ export function build(host, api) {
     watch: () => mode("watch"),
     door: () => mode("window"),
     dispose() {
-      alive = false;
+      dismiss();alive = false;
       cancelAnimationFrame(frame);
       removeEventListener("keydown", keys);
       scene.traverse((o) => {

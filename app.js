@@ -33,7 +33,7 @@ function tone(h = 500, d = 0.16) {
 const opening = new Audio();
 opening.loop = true;
 let entered = false;
-const aqua = "stream/aqua.mp3";
+const aqua = "radio/aqua.mp3";
 let activeSong = null,
   userPause = false;
 opening.preload = "none";
@@ -117,7 +117,7 @@ function show(html) {
   panel.hidden = false;
   panel.innerHTML =
     "<article>" + html + "</article>" + btn("×", "closeBox()", "exit");
-  $(".exit").id = "close";
+  $(".exit").id = "close"; $(".exit").setAttribute("aria-label","关闭");
   panel.scrollTop = 0;
 }
 function drape() {
@@ -215,26 +215,7 @@ async function go(n) {
   if (n === 2 || n === 3) {
     await mountVenue(n);
     loader.hidden = true;
-    if (
-      n === 3 &&
-      window.DecompressionStream &&
-      !navigator.connection?.saveData
-    ) {
-      import("./art/vision.js")
-        .then(async ({ FilesetResolver }) => {
-          const files = await FilesetResolver.forVisionTasks("art/wasm");
-          for (const file of [
-            "hand.bin",
-            files.wasmBinaryPath.split("/").pop() + ".bin",
-          ]) {
-            if (room !== 3 || document.querySelector("#gesture")) break;
-            await fetch(file, { cache: "force-cache", priority: "low" }).then(
-              (r) => r.blob(),
-            );
-          }
-        })
-        .catch(() => {});
-    }
+    if(n===3&&!navigator.connection?.saveData)prepareGesture().catch(()=>{});
     return;
   }
   if (!n) {
@@ -422,7 +403,7 @@ function cert(k) {
       '" class="paper cert award"><small>尹正宇宙颁奖典礼　 /　' +
       String(k + 1).padStart(2, "0") +
       '</small><div class="trophy">' +
-      icon +
+      emblem(k,true) +
       "</div><h2>" +
       award +
       '</h2><div class="recipient">' +
@@ -449,14 +430,14 @@ function shelf() {
       roles
         .map(([n, , a, i], k) =>
           btn(
-            won.includes(k) ? i + " " + a : "◇ " + n,
+            emblem(k)+ "<b>"+a+"</b><small>"+n+" · "+(won.includes(k)?"已获奖":"待解锁")+"</small>",
             won.includes(k) ? "cert(" + k + ")" : "visit(" + k + ")",
           ),
         )
         .join("") +
       "</div>" +
       (localStorage.getItem("award10") && won.length === 9
-        ? btn("第十奖 · 尹正", "cert(9)")
+        ? btn(cfg.finaleAward+" · 尹正", "cert(9)")
         : "") +
       btn("清除进度", "resetSave()"),
   );
@@ -475,7 +456,7 @@ function resetSave() {
     localStorage.removeItem("bar11");
     localStorage.removeItem("reelSecret");
     localStorage.removeItem("reelPrint");
-    localStorage.removeItem("wallRead");
+    localStorage.removeItem("wallRead");localStorage.removeItem("watchedRoles");
     localStorage.removeItem("wallOrder");
     go(0);
   }
@@ -652,3 +633,26 @@ async function mountVenue(n) {
 function camera() {
   studio?.inspect();
 }
+
+
+function emblem(k,certificate=false){
+ const d=[
+ 'M12 2a10 10 0 1 0 .1 0M12 5a2 2 0 1 0 .1 0M7 10a2 2 0 1 0 .1 0M17 10a2 2 0 1 0 .1 0M12 15a2 2 0 1 0 .1 0M12 22h11',
+ 'M10 2a8 8 0 1 0 .01 0M16 16l6 6M6 10q0-4 4-4',
+ 'M3 21l4-12 8-4 4 4-4 8zM3 21l7-7M11 11a1.5 1.5 0 1 0 .1 0M14 4l2-2 6 6-2 2z',
+ 'M12 6C6-4 2 6 6 9C-4 9 3 19 7 16C4 25 15 23 12 18C19 26 24 16 18 14C27 10 19 2 16 8Q18 1 12 6M12 9a3 3 0 1 0 .1 0',
+ 'M2 6l6 5 4-8 4 8 6-5-3 11H5zM5 20h14M12 12v2',
+ 'M2 5h20L12 15zM12 15v6M7 21h10M7 9h10M15 8l5-6',
+ 'M4 22V4q5-3 9 0t8 0v11q-4 3-8 0t-9 0M4 9q5-3 9 0t8 0M10 3v11M16 6v10',
+ 'M3 18Q0 3 12 3q10 0 10 12l-2 5H4zM21 10H9l3 5h10M6 16h1',
+ 'M2 12Q10 1 17 11l5-4v10l-5-4Q10 23 2 12zM7 11h.4M9 7l3-4 3 6',
+ 'M3 20V10h18v10zM3 14q3 4 6 0 3 4 6 0 3 4 6 0M12 10V7M12 2q-4 5 0 4 3 0 0-4'
+ ][k]
+ let wheat='<path d="M-4 19Q-31 13-22-14" fill="none"/>'
+ for(let i=0;i<8;i++){
+   const t=(i+1)/9,u=1-t
+   wheat+='<g transform="translate('+(-4*u*u-62*t*u-22*t*t)+' '+(19*u*u+26*t*u-14*t*t)+') rotate('+(-74+i*13)+')" stroke="none"><path d="M0 0Q-4-1-4-6Q0-5 0 0M0 0Q0-5 4-6Q4-1 0 0"/></g>'
+ }
+ return '<svg aria-hidden="true" viewBox="'+(certificate?'-38 -23 76 46':'-13 -13 26 26')+'" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="currentColor">'+(certificate?wheat+'<g transform="scale(-1 1)">'+wheat+'</g>':'')+'<path transform="translate(-12 -12)" fill="none" stroke-width="1.6" d="'+d+'"/></svg>'
+}
+
