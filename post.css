@@ -1,0 +1,216 @@
+.stationery {
+  width: min(86vw, 560px);
+  margin: auto;
+  background: linear-gradient(115deg, #fff6df, #f3dfbe);
+  color: #582d21;
+  padding: clamp(18px, 4vw, 42px);
+  border: 6px double #a67d48;
+  box-shadow: 0 20px 65px #140807a3;
+  max-height: 82dvh;
+  overflow: auto;
+  text-shadow: none;
+  animation: unseal 0.5s ease-out;
+  text-align: center;
+  box-sizing: border-box;
+}
+@keyframes unseal {
+  from {
+    opacity: 0;
+    transform: perspective(640px) rotateX(16deg) translateY(40px);
+  }
+}
+.stationery h2 {
+  font-size: clamp(20px, 4vw, 26px);
+  margin: 16px auto;
+  color: #742a21;
+}
+.stationery textarea,
+.stationery input[name],
+.stationery .words {
+  color: #44241d;
+  background: repeating-linear-gradient(
+    transparent 0 31px,
+    #b7976b70 31px 32px
+  );
+  width: 100%;
+  border: none;
+  line-height: 32px;
+  font-size: 16px;
+  font-family: inherit;
+  box-sizing: border-box;
+  padding: 0;
+  text-align: left;
+}
+.stationery textarea {
+  height: 160px;
+  resize: vertical;
+}
+.stationery .words {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.stationery .attach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.stationery input[name] {
+  width: 9em;
+  margin-left: auto;
+  text-align: right;
+}
+.stationery label {
+  cursor: pointer;
+}
+.stationery .share,
+.stationery .notice {
+  display: block;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.65;
+  margin-top: 18px;
+}
+.stationery .notice {
+  font-size: 13px;
+  margin: 6px auto;
+  color: #765643;
+}
+.stationery input[type="checkbox"] {
+  accent-color: #882b20;
+}
+.stationery img {
+  pointer-events: auto;
+  max-width: 100%;
+  max-height: 38dvh;
+  cursor: zoom-in;
+  margin-top: 14px;
+}
+.stationery img.large {
+  max-height: none;
+  cursor: zoom-out;
+}
+.stationery .signature {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.stationery button {
+  background: #752f23;
+  color: #fff0c9;
+  font-size: 15px;
+  border: 1px solid #b68854;
+  padding: 9px 14px;
+  margin: 4px;
+}
+.stationery .attach button {
+  background: none;
+  color: #772e20;
+  border: 0;
+  padding: 0;
+}
+.stationery [hidden] {
+  display: none !important;
+}
+.stationery [role="status"] {
+  color: #9a3422;
+  font-size: 14px;
+}
+body.end nav {
+  text-shadow:0 1px 4px #130706,0 1px 12px #130706;
+  max-width: 96vw;
+  width: max-content;
+}
+body.end nav button {
+  margin: 3px;
+}
+@media (max-width: 650px) {
+  body.end nav p {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  body.end nav button {
+    font-size: 13px;
+    padding: 6px;
+  }
+}
+.dispenser {
+  width: min(88vw, 580px, 95dvh);
+  margin: auto;
+  position: relative;
+  padding-bottom: 6px;
+  color: #ffdd98;
+}
+.brass {
+  background: linear-gradient(
+    105deg,
+    #713617,
+    #b48851 2%,
+    #562718 4%,
+    #280f0b 12%,
+    #542319 55%,
+    #2a100d 94%,
+    #b98a4f 97%,
+    #502112
+  );
+  border-radius: 30px 30px 12px 12px;
+  box-shadow:
+    inset 0 2px 2px #ffd783,
+    0 14px 38px #000c,
+    inset 0 -8px 0 #210f06;
+  padding: 6% 6% 5%;
+}
+.plaque {
+  border: 4px double #c39151;
+  background: linear-gradient(105deg, #161316, #352223, #120d0e);
+  width: max-content;
+  padding: 9px 6%;
+  font-size: clamp(17px, 3vw, 26px);
+  letter-spacing: 0.28em;
+  margin: auto auto 5%;
+  text-shadow: 0 2px 3px #000;
+}
+.plaque small {
+  display: block;
+  font: 11px Georgia;
+  letter-spacing: 0.17em;
+  margin-top: 6px;
+}
+.rollers {
+  height: 16px;
+  background: #080303;
+  border-radius: 5px;
+  border: 3px ridge #bd9556;
+  box-shadow:
+    0 -4px 0 #25120a,
+    0 2px 1px #f4c378;
+}
+.dispenser .fresh,
+.dispenser .fresh:hover {
+  display: block;
+  padding: 0;
+  margin: -6.7% auto 0;
+  width: 87%;
+  border: 0;
+  box-shadow: none;
+  position: relative;
+  background: transparent;
+  touch-action: none;
+  cursor: grab;
+  filter: drop-shadow(0 14px 12px #0009);
+  opacity: 1;
+  animation: none;
+  transition: none;
+}
+.dispenser .fresh:disabled {
+  cursor: wait;
+}
+.fresh canvas {
+  display: block;
+  width: 100%;
+}
+.dispenser p {
+  margin: 0;
+  letter-spacing: 0.1em;
+  font-size: 14px;
+}

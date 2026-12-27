@@ -1,0 +1,271 @@
+#studio {
+  position: fixed;
+  inset: 0;
+  background: #1b0f09;
+  animation: arrive 0.8s ease-out;
+}
+#studio canvas {
+  touch-action: none;
+  display: block;
+}
+#studio:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse at center,
+      transparent 46%,
+      #0d050742 80%,
+      #0502039c
+    ),
+    linear-gradient(#0a060661, transparent 20% 77%, #09060aa1);
+}
+#studio nav,
+#studio output,
+.backDesk {
+  z-index: 1;
+  position: absolute;
+}
+#studio output {
+  bottom: 13%;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  text-shadow:
+    0 1px 6px #000,
+    0 1px 3px #000;
+  letter-spacing: 0.16em;
+  color: #ffe4b0;
+}
+.backDesk {
+  bottom: 3%;
+  left: 50%;
+  translate: -50%;
+}
+#studio button,
+main nav button,
+.filmTools button {
+  background: #100c0880;
+  border: 0;
+  border-bottom: 1px solid #d4ab64aa;
+  padding: 7px 14px;
+  font-size: 14px;
+  text-shadow: 0 2px 4px #000;
+}
+#studio button:hover,
+main nav button:hover {
+  background: #542217;
+}
+#studio:has(.backDesk:not([hidden])) output {
+  bottom: 11%;
+}
+#studio nav {
+  bottom: 3%;
+}
+@keyframes arrive {
+  from {
+    filter: brightness(0.25);
+  }
+}
+section:has(.inspection) {
+  background: radial-gradient(#3a2114, #110b09);
+  padding: 75px 0 20px;
+}
+section:has(.inspection) article {
+  width: 96vw;
+}
+.inspection h2 {
+  font-size: clamp(16px, 2vw, 26px);
+}
+#prints {
+  display: flex;
+  justify-content: center;
+  gap: 1.1vw;
+  margin: 2vh auto;
+}
+#prints canvas {
+  display: block;
+  width: min(47vw, 87vh);
+  height: auto;
+  aspect-ratio: 1.5;
+  cursor: crosshair;
+  outline: 5px solid #d1b587;
+  box-shadow: 0 8px 29px #000;
+}
+#eStatus {
+  letter-spacing: 0.1em;
+  margin: 16px auto 6px;
+}
+#world .pin,
+#world .pin:hover {
+  width: 16%;
+  height: 26%;
+  background: none;
+  box-shadow: none;
+  animation: none;
+  border: 0;
+  font-size: 0;
+  opacity: 0;
+}
+#world .pin.tiny {
+  width: 8%;
+  height: 13%;
+}
+#world .pin:focus-visible,
+#world .pin:hover,
+#world .pin:hover span,
+#world .pin:focus-visible span {
+  opacity: 1;
+}
+#world .pin span {
+  top: 68%;
+  border-bottom: 1px solid #af8a54;
+  letter-spacing: 0.25em;
+}
+#world .pin:hover {
+  background: radial-gradient(ellipse, #ffdf8828, transparent 68%);
+}
+#world.mirrorLit:after {
+  background: radial-gradient(ellipse at 18% 40%, #ffd97b55, transparent 38%);
+}
+@media (max-aspect-ratio: 1/1) {
+  #prints {
+    flex-direction: column;
+    align-items: center;
+    gap: 13px;
+  }
+  #prints canvas {
+    width: min(92vw, 47dvh);
+  }
+  .inspection h2 {
+    margin: 0;
+  }
+  #studio button {
+    padding: 7px 6px;
+    margin: 1px;
+    font-size: 12px;
+  }
+  #studio output {
+    font-size: 13px;
+    padding: 0 16px;
+  }
+  #studio nav {
+    bottom: 4%;
+  }
+}
+#gesture {
+  position: fixed;
+  z-index: 3;
+  top: 15%;
+  background: #080918c0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  cursor: pointer;
+  text-align: center;
+  width: max-content;
+  max-width: 90vw;
+}
+#turntable {
+  position: relative;
+  background: repeating-linear-gradient(
+    5deg,
+    #592c19,
+    #79462a 4px,
+    #512814 9px
+  );
+  border: 9px ridge #673b1c;
+  max-width: 370px;
+  margin: 22px auto;
+  padding: 17px;
+  box-shadow: 0 20px 50px black;
+}
+#turntable .disc {
+  padding: 0;
+  width: 210px;
+  height: 210px;
+  border: 2px solid #201615;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #852d23 27%, transparent 28%),
+    conic-gradient(#0003, #fff3, #0001, #fff2, #0003),
+    repeating-radial-gradient(#09090a, #242223 3px);
+  animation-play-state: paused;
+  box-shadow: 0 6px 8px #000a;
+}
+#turntable.on .disc {
+  animation-play-state: running;
+}
+#turntable i {
+  position: absolute;
+  top: 12%;
+  right: 8%;
+  width: 12px;
+  height: 61%;
+  transform-origin: top;
+  background: linear-gradient(90deg, #855937, #ffdb9b, #765038);
+  transition: rotate 0.7s;
+}
+#turntable.on i {
+  rotate: 25deg;
+}
+#turntable i:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -5px;
+  width: 22px;
+  height: 40px;
+  background: #211a16;
+}
+.import {
+  display: inline-block;
+  cursor: pointer;
+  padding: 12px;
+  border-bottom: 1px solid;
+}
+.leader {
+  margin: 0 auto 20px;
+  display: grid;
+  place-items: center;
+  width: min(88vw, 690px);
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    0deg,
+    #a18c71 0,
+    #ddc9a5 2px,
+    #bea784 3px
+  );
+  color: #31251d;
+}
+.leader b {
+  font: normal min(17vw, 130px) Georgia;
+  display: grid;
+  place-items: center;
+  border: 6px double;
+  border-radius: 50%;
+  width: 42%;
+  aspect-ratio: 1;
+}
+#studio .gestures {
+  position: absolute;
+  bottom: 3%;
+  left: 5%;
+  z-index: 2;
+}
+@media (max-width: 600px) {
+  #studio nav button {
+    font-size: 12px;
+    margin: 1px;
+    padding: 8px 5px;
+  }
+  #studio .gestures {
+    bottom: 19%;
+    left: 50%;
+    translate: -50%;
+    white-space: nowrap;
+  }
+}
