@@ -1362,7 +1362,7 @@ export function build(host, api) {
     let { GLTFLoader } = await import("./art/GLTFLoader.js");
     const gl = new GLTFLoader();
     async function prop(n, name, x, y, z, w, rot = 0) {
-      let model = (await gl.loadAsync("art/props/" + n + "/model.gltf")).scene;
+      await loadProp(n);let model = (await gl.loadAsync("art/props/" + n + "/model.gltf")).scene;
       if (disposed) return;
       if (n === "metal_toolbox") {
         toolLid = model.getObjectByName("metal_toolbox_lid");

@@ -58,7 +58,15 @@ export function build(host, api) {
     return t;
   }
   function image(p, url, x, y, z, w, h) {
-    let map = loader.load(url);
+    const mini=url==="art/case.png"?"card-small":url==="art/4.png"?"print-small":url;
+    let map = loader.load(mini,initial=>{
+      if(mini.startsWith("fast/p")||mini==="card-small"||url==="art/wall.png"){
+        const full=new Image()
+        full.fetchPriority="low"
+        full.onload=()=>{if(alive){initial.image=full;initial.needsUpdate=true}}
+        full.src=url.replace(/^art\/(\w+)\.png$/,"fast/$1.webp")
+      }
+    });
     map.colorSpace = T.SRGBColorSpace;
     let o = mesh(
       p,
@@ -344,7 +352,7 @@ export function build(host, api) {
   reel(machine, -0.44, 1.14, 0.26, 0.282);
   let strip = group(machine, 0.48, 1.19, 0.39, "胶片");
   let pieces = [];
-  let frames = loader.load("art/case.png");
+  let frames = loader.load("card-small");
   frames.colorSpace = T.SRGBColorSpace;
   for (let i = 0; i < 18; i++) {
     let a = group(strip);
@@ -599,9 +607,7 @@ export function build(host, api) {
       box(gallery, gold, 0, y, 0, 24, 0.036, 0.04);
     for (let x = -10; x <= 10; x += 1.21)
       box(gallery, black, x, 0, -0.023, 0.023, 9, 0.03);
-    const pics = await fetch(asset("portraits.json"))
-      .then((r) => r.json())
-      .catch(() => ({}));
+    const pics = {"万虎": "fast/p0.webp", "包朗": "fast/p1.webp", "周欢歌": "fast/p2.webp", "孙宇强": "fast/p3.webp", "小岛幸夫": "fast/p4.webp", "山鸡": "fast/p5.webp", "明浩": "fast/p6.webp", "李家辉": "fast/p7.webp", "苏三省": "fast/p8.webp", "萧宏": "fast/p9.webp", "袁华": "fast/p10.webp", "邹志勇": "fast/p11.webp", "郑传宗": "fast/p12.webp", "陆离": "fast/p13.webp", "商细蕊": "fast/p14.webp"};
     if (!alive) return;
     if (!localStorage.getItem("wallOrder")) {
       const ranked = credits
@@ -720,7 +726,7 @@ export function build(host, api) {
     const { GLTFLoader } = await import("./art/GLTFLoader.js");
     let gltf = new GLTFLoader();
     async function mount(key, name, x, y, z, width, rx, ry) {
-      let { scene: model } = await gltf.loadAsync(
+      await loadProp(key);let { scene: model } = await gltf.loadAsync(
         "art/props/" + key + "/model.gltf",
       );
       if (!alive) return;
@@ -1345,3 +1351,4 @@ export function build(host, api) {
     },
   };
 }
+

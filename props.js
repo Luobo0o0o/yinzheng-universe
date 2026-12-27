@@ -390,7 +390,7 @@ async function helmet() {
     '<div class="garage"><div id="shell"></div><small>拖头盔旋转　·　拖贴纸移动　·　双击切换旋转模式</small><div id="paints"></div><div id="stick"></div><div id="tune"></div><button id="exportHelm">保存图片</button><button id="ride">出发</button></div>',
   );
   const host = $("#shell"),
-    T = await import("./art/three.module.js");
+    T = cinema3D.T;
   if (!host.isConnected) return;
   const scene = new T.Scene(),
     view = new T.PerspectiveCamera(36, 1, 0.05, 30),

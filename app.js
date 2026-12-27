@@ -187,7 +187,7 @@ async function go(n) {
     await new Promise((r) => setTimeout(r, 550));
   }
   if (!pic.complete) loader.hidden = false;
-  if (pic.src) await pic.decode().catch(() => {});
+  if(pic.src)await Promise.race([pic.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1200))]);
   loader.hidden = n < 1 || n > 3;
   if (!loader.hidden) swim("场景就绪", 100, "正在布置灯光");
   locked = false;
@@ -521,7 +521,7 @@ const gardenPreview =
   preview === "garden" &&
   ["127.0.0.1", "localhost"].includes(location.hostname);
 window.addEventListener("DOMContentLoaded", async () => {
-  if (!(await loadedCinema)) return;
+  clearTimeout(watchdog);swim("放映就绪",100);
   const target = {
     gallery: 1,
     script: 1,
@@ -561,7 +561,7 @@ async function mountStudio() {
     '</nav><button class="backDesk" hidden>退回桌前</button>';
   document.body.insertBefore(host, dust);
   try {
-    let { build } = await import("./archive.js");
+    let { build } = {build:cinema3D.archive};
     if (room !== 1 || !host.isConnected) return;
     studio = build(host, {
       tone,
@@ -625,7 +625,7 @@ async function mountVenue(n) {
     '</nav><button hidden class="backDesk">退回场景</button><button class="gestures" hidden>手势烟花 · 摄像头</button>';
   document.body.insertBefore(host, dust);
   try {
-    let { build } = await import("./venues.js");
+    let { build } = {build:cinema3D.venues};
     if (room !== n || !host.isConnected) return;
     studio = build(host, {
       n,

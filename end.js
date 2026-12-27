@@ -125,7 +125,7 @@ async function finale() {
     }
   };
   try {
-    let T = await import("./art/three.module.js");
+    let T = cinema3D.T;
     if (disposed) return;
     renderer = new T.WebGLRenderer({ antialias: true });
     renderer.shadowMap.enabled = true;
