@@ -609,7 +609,7 @@ export function build(host, api) {
       box(gallery, gold, 0, y, 0, 24, 0.036, 0.04);
     for (let x = -10; x <= 10; x += 1.21)
       box(gallery, black, x, 0, -0.023, 0.023, 9, 0.03);
-    const pics = {"万虎": "fast/p0.webp", "包朗": "fast/p1.webp", "周欢歌": "fast/p2.webp", "孙宇强": "fast/p3.webp", "小岛幸夫": "fast/p4.webp", "山鸡": "fast/p5.webp", "明浩": "fast/p6.webp", "李家辉": "fast/p7.webp", "苏三省": "fast/p8.webp", "萧宏": "fast/p9.webp", "袁华": "fast/p10.webp", "邹志勇": "fast/p11.webp", "郑传宗": "fast/p12.webp", "陆离": "fast/p13.webp", "商细蕊": "fast/p14.webp", "金啸天": "fast/p15.webp", "承瑞贝勒": "fast/p16.webp", "素水": "fast/p17.webp", "高酋": "fast/p18.webp", "大河原": "fast/p19.webp", "疯马": "fast/p20.webp", "杨十月": "fast/p21.webp", "唐僧／金蝉子": "fast/p22.webp", "大华哥": "fast/p23.webp", "十二少": "fast/p24.webp", "托尼": "fast/p25.webp", "卡西法": "fast/p26.webp", "光绪帝": "fast/p27.webp", "乔慕渔": "fast/p28.webp", "艾青": "fast/p29.webp", "威廉": "fast/p30.webp", "傅子遇": "fast/p31.webp", "出租车司机": "fast/p32.webp", "金毛": "fast/p33.webp", "青年周东海": "fast/p34.webp", "郎兴": "fast/p35.webp", "渔夫": "fast/p36.webp"};
+    const pics = {"万虎": "fast/r0.webp", "包朗": "fast/r1.webp", "周欢歌": "fast/r2.webp", "孙宇强": "fast/r3.webp", "小岛幸夫": "fast/r4.webp", "山鸡": "fast/r5.webp", "明浩": "fast/r6.webp", "李家辉": "fast/r7.webp", "苏三省": "fast/r8.webp", "萧宏": "fast/r9.webp", "袁华": "fast/r10.webp", "邹志勇": "fast/r11.webp", "郑传宗": "fast/r12.webp", "陆离": "fast/r13.webp", "商细蕊": "fast/r14.webp", "金啸天": "fast/r15.webp", "承瑞贝勒": "fast/r16.webp", "素水": "fast/r17.webp", "高酋": "fast/r18.webp", "大河原": "fast/r19.webp", "疯马": "fast/r20.webp", "杨十月": "fast/r21.webp", "唐僧／金蝉子": "fast/r22.webp", "十二少": "fast/r24.webp", "托尼": "fast/r25.webp", "威廉": "fast/r30.webp", "傅子遇": "fast/r31.webp", "出租车司机": "fast/r32.webp", "金毛": "fast/r33.webp", "郎兴": "fast/r35.webp"};
     if (!alive) return;
     if (newWall) {
       const core=['金啸天','商细蕊','孙宇强','陆离','周欢歌','明浩','袁华','李家辉','小岛幸夫','承瑞贝勒','杨十月','包朗']
@@ -722,7 +722,7 @@ export function build(host, api) {
       big.onload=()=>{
         if(viewer!==panel)return
         pic.src=big.src
-        note.textContent=big.naturalWidth+' × '+big.naturalHeight+(Math.max(big.naturalWidth,big.naturalHeight)<1000?'　·　暂用小图':'　·　轻触放大')
+        note.textContent=big.naturalWidth+' × '+big.naturalHeight+(Math.max(big.naturalWidth,big.naturalHeight)<1000?'　·　小图 · 轻触放大':'　·　轻触放大')
         pic.onclick=()=>panel.classList.toggle('zoom')
       }
       big.onerror=()=>{note.textContent='大图加载中断，轻触照片重试';pic.onclick=()=>{note.textContent='重新载入…';big.src=big.src.split('?')[0]+'?r='+Date.now()}}
@@ -1416,4 +1416,5 @@ export function build(host, api) {
     },
   };
 }
+
 

@@ -660,9 +660,10 @@ dialog.roleView[open]{position:fixed;inset:0;margin:auto;display:grid;grid-templ
 .roleView .still{display:flex;overflow:auto;min-height:0;touch-action:pan-x pan-y;align-items:center;justify-content:center;padding:17px}
 .roleView .still img{pointer-events:auto;display:block;width:auto;height:auto;max-height:100%;max-width:100%;object-fit:contain;box-shadow:0 0 0 1px #ab7a47,0 0 0 5px #291910,0 0 0 6px #826143;cursor:zoom-in;touch-action:pan-x pan-y}
 .roleView.zoom .still{display:block}
-.roleView.zoom .still img{max-width:none;max-height:none;margin:auto;cursor:zoom-out}
+.roleView.zoom .still img{max-width:none;max-height:none;min-width:135%;margin:auto;cursor:zoom-out}
 .roleView.lit img{animation:gilt 2s infinite alternate}
 .roleView.lit .watch{border:1px solid #ffe5ae;background:#ffdfa0;color:#391e0c}
 .roleView .roleActions{display:flex;justify-content:center;gap:10px}
 .roleView .roleActions button{margin:0;padding:12px;font-size:14px;letter-spacing:.04em}
 @keyframes gilt{from{box-shadow:0 0 0 2px #e7ab45,0 0 12px #ffbd57aa}to{box-shadow:0 0 0 2px #fff4c4,0 0 0 5px #84501a,0 0 0 6px #f8ca70,0 0 19px #ffc848}}
+
