@@ -7,20 +7,71 @@ function stationery(content) {
   return document.querySelector(".stationery");
 }
 const letterEndpoint = location.hostname==="luobo0o0o.github.io" ? "https://yinzheng-cinema-mail.cinema-mail.workers.dev/api/letters" : "/api/letters";
-function mailboxUnavailable(){
- if(letterEndpoint)return false;
- stationery("<h2>草原邮局尚未开放</h2><p>暂时无法投递或抽取信件。你可以继续欣赏花园和星空。</p>"+btn("回到花园","closeBox()"));
- return true;
+const cloudPost=letterEndpoint.startsWith("https:");
+const mailRoutes=cloudPost?["https://yz-post-1230.pages.dev/api/letters",letterEndpoint]:[letterEndpoint];
+let preferredPost=mailRoutes[0],mailDraft=null;
+try{mailDraft=JSON.parse(sessionStorage.getItem("letter-draft-v1"))}catch{}
+function keepDraft(value){
+  mailDraft=value;
+  try{
+    if(value)sessionStorage.setItem("letter-draft-v1",JSON.stringify(value));
+    else sessionStorage.removeItem("letter-draft-v1");
+  }catch{try{sessionStorage.removeItem("letter-draft-v1")}catch{}}
+}
+function newReceipt(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function mailRequest(url,options,ms){
+  const controller=new AbortController();
+  let timer;
+  const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{reject(Error("timeout"));controller.abort()},ms);
+  });
+  async function send(){
+    const res=await fetch(url,{...options,cache:"no-store",signal:controller.signal});
+    if(res.status===429)throw Error("limit");
+    if(res.status===413)throw Error("large");
+    if(!res.ok)throw Error("network");
+    const result=await res.json();
+    if(options.method==="POST"&&(res.status!==201||result!==true))throw Error("network");
+    return result;
+  }
+  try{return await Promise.race([deadline,send()])}
+  finally{clearTimeout(timer)}
+}
+function warmMailbox(){
+  if(!cloudPost||!Promise.any)return;
+  Promise.any(mailRoutes.map(async base=>{
+    const ok=await mailRequest(base+"/ping",{},3500);
+    if(!ok?.ready)throw Error();
+    return base;
+  })).then(base=>preferredPost=base).catch(()=>{});
+}
+async function deliver(letter,progress){
+  const routes=[preferredPost,...mailRoutes.filter(u=>u!==preferredPost)];
+  for(let i=0;i<routes.length;i++){
+    try{
+      if(i)progress();
+      const result=await mailRequest(routes[i]+(letter?"":"/random"),letter?{
+        method:"POST",headers:{"Content-Type":cloudPost?"text/plain;charset=UTF-8":"application/json"},
+        body:JSON.stringify(letter)
+      }:{},letter?.photo?14000:letter?5500:7500);
+      preferredPost=routes[i];
+      return result;
+    }catch(e){
+      if(i===routes.length-1||["limit","large"].includes(e.message))throw e;
+    }
+  }
 }
 function writePost() {
-  if(mailboxUnavailable())return;
+  warmMailbox();
   const paper = stationery(`<form><h2>给尹正的一封信</h2>
  <textarea maxlength="3000" placeholder="在这里写下想说的话，或附上一张手写信照片…" aria-label="正文"></textarea>
  <div class="attach"><label>＋ 添加手写信<input type="file" accept="image/jpeg,image/png,image/webp" hidden></label><button type="button" hidden>移除照片</button>
  <input name="signed" placeholder="你的署名" maxlength="32" required aria-label="署名"></div>
  <img hidden alt="手写信预览">
  <label class="share"><input type="checkbox"> 公开这封信，允许其他访客随机抽到</label>
- <p class="notice">默认仅存档，网站管理者可查看。公开时，署名、正文和照片都会展示，请留意照片中的个人信息。</p>
+ <p class="notice">未发送的草稿暂存在当前标签页。默认仅存档，网站管理者可查看。公开时，署名、正文和照片都会展示，请留意照片中的个人信息。</p>
  <p role="status"></p><button class="primary">封存这封信</button></form>`);
   const form = paper.querySelector("form"),
     file = form.querySelector("[type=file]"),
@@ -29,12 +80,32 @@ function writePost() {
     share = form.querySelector("[type=checkbox]"),
     send = form.querySelector(".primary"),
     status = form.querySelector("[role=status]");
+  const message=form.querySelector("textarea");
+  let requestId=mailDraft?.requestId||newReceipt();
+  if(mailDraft){
+    message.value=mailDraft.body;
+    form.elements.signed.value=mailDraft.signed;
+    share.checked=mailDraft.shared;
+    if(mailDraft.photo){
+      preview.src="data:image/jpeg;base64,"+mailDraft.photo;
+      preview.hidden=remove.hidden=false;
+    }
+    send.textContent=share.checked?"投递至公开信箱":"封存这封信";
+    status.textContent="已恢复本页草稿，请确认是否公开。";
+  }
+  function remember(){
+    keepDraft({body:message.value,signed:form.elements.signed.value,shared:share.checked,photo:preview.hidden?null:preview.src.split(",")[1],requestId});
+  }
+  form.oninput=e=>{
+    if(e.target===file)return;
+    requestId=newReceipt();remember();
+  };
   share.onchange = () =>
     (send.textContent = share.checked ? "投递至公开信箱" : "封存这封信");
   remove.onclick = () => {
     preview.hidden = remove.hidden = true;
     preview.removeAttribute("src");
-    file.value = "";
+    file.value = "";requestId=newReceipt();remember();
   };
   file.onchange = async () => {
     const f = file.files[0];
@@ -54,7 +125,7 @@ function writePost() {
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
       preview.src = canvas.toDataURL("image/jpeg", 0.89);
-      preview.hidden = remove.hidden = false;
+      preview.hidden = remove.hidden = false;requestId=newReceipt();remember();
       status.textContent = "";
     } catch {
       remove.onclick();
@@ -73,19 +144,19 @@ function writePost() {
       status.textContent = "请写下署名，并填写正文或添加照片。";
       return;
     }
+    if(send.disabled)return;
+    remember();
     const controls = [...form.elements];
     controls.forEach((el) => (el.disabled = true));
-    status.textContent = "正在投递…";
+    status.textContent = "正在投递，等待信箱回执…";
+    send.textContent="投递中…";
+    paper.scrollTop=paper.scrollHeight;
     try {
-      const res = await fetch(letterEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ signed, body, photo, shared }),
+      await deliver({signed,body,photo,shared,requestId},()=>{
+        status.textContent="正在换一条线路投递，已保留草稿…";
+        send.textContent="正在重连…";
       });
-      if ([404,405,501].includes(res.status)) throw Error("offline");
-      if (res.status===429) throw Error("limit");
-      if (res.status===413) throw Error("large");
-      if (res.status !== 201 || (await res.json()) !== true) throw Error();
+      if(mailDraft?.requestId===requestId)keepDraft(null);
       if (paper.isConnected)
         stationery(
           "<h2>信已投递</h2><p>" +
@@ -96,18 +167,18 @@ function writePost() {
             btn("回到花园", "closeBox()"),
         );
     } catch (error) {
-      status.textContent = error.message==="limit"?"投递较频繁，请稍等一分钟再试。":error.message==="offline"?"当前站点未连接信箱服务，信件尚未投递。":error.message==="large"?"照片过大，请换一张较小的照片。":"未能确认投递，请检查连接后重试。";
+      status.textContent = error.message==="limit"?"投递较频繁，请稍等一分钟再试。":error.message==="large"?"照片过大，请换一张较小的照片。":"未收到回执，草稿还在。请切换 Wi-Fi 或流量再试，原信重试不会重复入库。";
+      send.textContent="重新投递";
+      paper.scrollTop=paper.scrollHeight;
       controls.forEach((el) => (el.disabled = false));
     }
   };
 }
 async function drawPost() {
-  if(mailboxUnavailable())return;
+
   const paper = stationery("<h2>正在抽信…</h2>");
   try {
-    const res = await fetch(letterEndpoint+"/random", { cache: "no-store" });
-    if (!res.ok) throw Error();
-    const letter = await res.json();
+    const letter=await deliver(null,()=>{paper.querySelector("h2").textContent="正在换一条线路抽信…"});
     if (!paper.isConnected) return;
     if (!letter) {
       stationery(
