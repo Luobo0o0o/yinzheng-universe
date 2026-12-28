@@ -508,6 +508,25 @@ img {
   pointer-events: none;
   animation: gateFade 1.55s both;
 }
+.entranceGate {
+  animation: none;
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 9999;
+}
+.entranceGate:not(.opening) {
+  background: #210810;
+}
+.entranceGate:not(.opening) i {
+  animation: none;
+}
+.entranceGate.opening {
+  animation: entranceClear 1.4s both;
+}
+@keyframes entranceClear {
+  0%, 82% {opacity: 1}
+  100% {opacity: 0}
+}
 .gate i {
   width: 50%;
   background: linear-gradient(100deg, #210810, #741726 60%, #390a13);
@@ -516,7 +535,7 @@ img {
     inset 0 0 0 calc(4vw + 5px) #bc925b;
   border: 5px ridge #946234;
   transform-origin: left;
-  animation: push 1.4s 0.18s both;
+  animation: push 1.4s both;
 }
 .gate i + i {
   transform-origin: right;

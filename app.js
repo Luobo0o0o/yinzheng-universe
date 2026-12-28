@@ -243,7 +243,7 @@ async function go(n,inside=false) {
   let pic = new Image();
   set.onclick = null;
   if (n === 0 || n === 4) pic.src = asset("art/" + n + ".png");
-  if (room !== n && !studio) {
+  if (room !== n && !studio && !inside) {
     set.style.transform = "scale(1.6)";
     await new Promise((r) => setTimeout(r, 550));
   }
@@ -365,22 +365,46 @@ function ticket(stored=false) {
     },
   );
 }
-function openGate(n) {
-  let gate = document.createElement("div");
-  gate.className = "gate";
+async function openGate(n) {
+  if (locked || document.querySelector(".entranceGate")) return;
+  const gate = document.createElement("div");
+  gate.className = "gate entranceGate";
   gate.innerHTML = "<i></i><i></i>";
   document.body.append(gate);
-  go(n);
-  setTimeout(() => gate.remove(), 1650);
+  const paint = () => new Promise(resolve => requestAnimationFrame(resolve));
+  try {
+    // Keep the doors opaque until both the scene and its first mobile frame are ready.
+    const hold = new Promise(resolve => setTimeout(resolve, 280));
+    await paint();
+    await paint();
+    await go(n,true);
+    await hold;
+    await paint();
+    await paint();
+    await paint();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gate.classList.add("opening");
+    await new Promise(resolve => {
+      const timer = setTimeout(resolve, 1650);
+      gate.addEventListener("animationend", e => {
+        if(e.target===gate){clearTimeout(timer);resolve()}
+      });
+    });
+  } finally {
+    gate.remove();
+  }
 }
 function admit() {
+  const ticketEl=$(".ticket");
+  if(!ticketEl || ticketEl.dataset.admitting || locked)return;
+  ticketEl.dataset.admitting="1";
   tone(120, 0.1);
-  let a = $(".ticket").animate(
+  let a = ticketEl.animate(
     [{ transform: "translateY(155px) scale(.48,0)" }],
     { duration: 500, fill: "forwards" },
   );
   a.onfinish = () => {
-    if ($(".ticket")) {
+    if (ticketEl.isConnected) {
       tone(760);
       openGate(1);
     }
