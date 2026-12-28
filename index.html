@@ -10939,7 +10939,7 @@ function summerBouquet(T,root){
   );
   return document.querySelector(".stationery");
 }
-const letterEndpoint = location.hostname.endsWith(".github.io") ? "" : "/api/letters";
+const letterEndpoint = location.hostname==="luobo0o0o.github.io" ? "https://yinzheng-cinema-mail.cinema-mail.workers.dev/api/letters" : "/api/letters";
 function mailboxUnavailable(){
  if(letterEndpoint)return false;
  stationery("<h2>草原邮局尚未开放</h2><p>暂时无法投递或抽取信件。你可以继续欣赏花园和星空。</p>"+btn("回到花园","closeBox()"));
@@ -11016,6 +11016,7 @@ function writePost() {
         body: JSON.stringify({ signed, body, photo, shared }),
       });
       if ([404,405,501].includes(res.status)) throw Error("offline");
+      if (res.status===429) throw Error("limit");
       if (res.status===413) throw Error("large");
       if (res.status !== 201 || (await res.json()) !== true) throw Error();
       if (paper.isConnected)
@@ -11028,7 +11029,7 @@ function writePost() {
             btn("回到花园", "closeBox()"),
         );
     } catch (error) {
-      status.textContent = error.message==="offline"?"当前站点未连接信箱服务，信件尚未投递。":error.message==="large"?"照片过大，请换一张较小的照片。":"未能确认投递，请检查连接后重试。";
+      status.textContent = error.message==="limit"?"投递较频繁，请稍等一分钟再试。":error.message==="offline"?"当前站点未连接信箱服务，信件尚未投递。":error.message==="large"?"照片过大，请换一张较小的照片。":"未能确认投递，请检查连接后重试。";
       controls.forEach((el) => (el.disabled = false));
     }
   };
