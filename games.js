@@ -27,33 +27,35 @@ function typeIt() {
     if (!w.value.trim()) return w.focus();
   }
   let s = cfg.script.map((a, i) => a + (words[i]?.value || "")).join("");
-  game(
-    '<div class="paper script"></div>' +
-      btn("保存剧本", "saveText()")+btn("重新填写","play(2)") +
-      btn("放映", "win()"),
-  );
+  recordAward();
+  localStorage.setItem("midnightScript",s);
+  show('<small>扬名立万　·　李家辉</small><div class="paper script"></div>');
+  const paper=$(".script");
+  let finish;
   let j = 0,
     t = setInterval(() => {
-      $(".script").textContent = s.slice(0, ++j);
+      paper.textContent = s.slice(0, ++j);
       if (j % 3 === 0) tone(240, 0.04);
-      if (j >= s.length) clearInterval(t);
-    }, 46);
-  stop = () => clearInterval(t);
-  $(".script").dataset.full = s;
+      if (j >= s.length) {
+        clearInterval(t);
+        finish=setTimeout(()=>cert(2),1200);
+      }
+    }, 36);
+  stop = () => {clearInterval(t);clearTimeout(finish)};
 }
 function saveText() {
+  const lines=localStorage.getItem("midnightScript")?.match(/.{1,19}/gu);
+  if(!lines)return;
   let c = document.createElement("canvas");
   c.width = 960;
-  c.height = Math.max(1100,320+$(".script").dataset.full.match(/.{1,19}/gu).length*70);
+  c.height = Math.max(1100,320+lines.length*70);
   let g = c.getContext("2d");
   g.fillStyle = "#f5dfba";
-  g.fillRect(0, 0, 960, 1100);
+  g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = "#482115";
   g.font = "36px serif";
   g.fillText("尹正宇宙颁奖典礼　/　午夜剧本", 72, 100);
-  $(".script")
-    .dataset.full.match(/.{1,19}/gu)
-    .forEach((a, j) => g.fillText(a, 72, 230 + j * 70));
+  lines.forEach((a, j) => g.fillText(a, 72, 230 + j * 70));
   save(c);
 }
 function save(c) {
@@ -301,13 +303,26 @@ function fish() {
     spawn();
     let h = setInterval(() => {
       let left = Math.ceil((end - Date.now()) / 1000);
-      if (left <= 0)
-        return game(
-          "<h2>今日渔获 · " + score + " 分</h2>" + btn("放映", "win()"),
-        );
+      if (left <= 0) return finishFishing();
       $("#catch").textContent = left + " 秒　/　" + score + " 分";
       spawn();
     }, 530);
-    stop = () => clearInterval(h);
+    let scored=false;
+    function saveCatch(){
+      if(scored)return;
+      scored=true;
+      recordAward();
+      localStorage.setItem("lastCatch",String(score));
+    }
+    function finishFishing(){
+      saveCatch();
+      cert(8);
+    }
+    const timer=setTimeout(finishFishing,Math.max(0,end-Date.now()));
+    stop = () => {
+      clearInterval(h);
+      clearTimeout(timer);
+      if(Date.now()>=end)saveCatch();
+    };
   };
 }

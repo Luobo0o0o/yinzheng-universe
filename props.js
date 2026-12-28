@@ -323,8 +323,9 @@ function mixBar() {
       localStorage.setItem("bar11", JSON.stringify([...saved]));
       book();
     }
+    recordAward();
     actions.innerHTML =
-      btn("再调一杯", "mixBar()") + btn("收下奖项", "win()", "primary");
+      btn("再调一杯", "mixBar()") + btn("查看奖项", "win()", "primary");
   }
   book();
 }

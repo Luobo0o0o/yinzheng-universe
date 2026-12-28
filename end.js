@@ -378,6 +378,7 @@ async function finale() {
         const pos=glasses.pair.children[i].position;
         shadow.position.set(pos.x,.047,pos.z);shadow.material.opacity=.39*Math.max(0,1-5*(pos.y-.055))
       });
+      const widePhone=innerHeight<540?Math.max(0,cam.aspect-1.9):0;
       if(dessert){
         const elevation=decorating?1.535:split?.423:.49;
         const dist=decorating?Math.max(1.65,(split?2.45:1.2)/cam.aspect):split?Math.max(1.98,2.1/cam.aspect):Math.max(phase===1?1.97:1.71,1.35/cam.aspect);
@@ -385,8 +386,8 @@ async function finale() {
         cam.position.lerp(new T.Vector3(split?.425:.42,targetY+dist*Math.sin(elevation),-3.69+dist*Math.cos(elevation)),alpha);
         cam.rotation.x+=(-elevation-cam.rotation.x)*alpha;
       }else{
-        cam.position.lerp(new T.Vector3(focus?-.74:.68,focus?.065:0,focus?(cam.aspect<1?-1.15:-1.96):Math.max(1.67,4.48/cam.aspect-3.18)),alpha);
-        cam.rotation.x+=(pitch-(focus?.22:Math.min(.147,.143*cam.aspect))-cam.rotation.x)*(t===0?1:1-Math.exp(-dt*4.3))
+        cam.position.lerp(new T.Vector3(focus?-.74:.68,focus?.065:0,focus?(cam.aspect<1?-1.15:-1.96):Math.max(1.67-Math.min(.94,widePhone*1.3),4.48/cam.aspect-3.18)),alpha);
+        cam.rotation.x+=(pitch-(focus?.22:Math.min(.147,.143*cam.aspect)+Math.min(.04,widePhone*.06))-cam.rotation.x)*(t===0?1:1-Math.exp(-dt*4.3))
       }
       cam.rotation.y+=(angle-cam.rotation.y)*.1;
       renderer.render(scene, cam);

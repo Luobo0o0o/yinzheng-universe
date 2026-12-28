@@ -2175,9 +2175,10 @@ export function build(host, api) {
     pos.set(
       pan * 0.82,
       sea ? 2.47 : 2.28,
-      cam.aspect < 1 ? 6.42 : Math.max(5.1, 9.48 / cam.aspect),
+      Math.min(9.25, Math.max(5.1, 9.48 / Math.max(1.35,cam.aspect)) + Math.max(0,1.35-cam.aspect)*2.8),
     );
     look.set(pan, (sea ? 1.33 : 1.55) + pitch, 0);
+    if (state==="room" && mobile && cam.aspect>2.1) look.y-=.13;
     if (sea && state === "room") {
       look.y -= 0.16;
       if (toolOpen) {

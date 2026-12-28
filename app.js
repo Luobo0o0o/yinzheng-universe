@@ -155,6 +155,7 @@ function clean() {
   if (m) m.pause();
   panel.innerHTML = "";
   panel.hidden = true;
+  document.body.classList.remove("panelOpen");
 }
 function closeBox() {
   clean();
@@ -164,6 +165,7 @@ function closeBox() {
 function show(html) {
   clean();
   panel.hidden = false;
+  document.body.classList.add("panelOpen");
   panel.innerHTML =
     "<article>" + html + "</article>" + btn("×", "closeBox()", "exit");
   $(".exit").id = "close"; $(".exit").setAttribute("aria-label","关闭");
@@ -456,12 +458,15 @@ function archivalReel(previewOnly=false) {
   volume();
   if(previewOnly) pauseLabel("开始放映"); else start();
 }
-function win(burned = false) {
+function recordAward() {
   if (!won.includes(id)) {
     won.push(id);
     localStorage.setItem("bts1", JSON.stringify(won));
     update();
   }
+}
+function win(burned = false) {
+  recordAward();
   if (id === 0 && burned === true) return cert(0);
   if (id === 0 && cfg.videos[0]) return archivalReel();
   let src = cfg.videos[id];
@@ -488,6 +493,10 @@ function win(burned = false) {
 const $$ = (s) => [...document.querySelectorAll(s)];
 function cert(k) {
   const last = k === 9;
+  const catchScore=k===8?localStorage.getItem("lastCatch"):null;
+  const extra=k===2&&localStorage.getItem("midnightScript")
+    ? '<button type="button" class="scriptSave" onclick="event.stopPropagation();saveText()">保存剧本</button>'
+    : catchScore!==null?'　·　渔获 '+(Number(catchScore)||0)+' 分':'';
   if (last && won.length !== 9 && !gardenPreview) return;
   const [name, title, award, icon, color] = last
     ? ["尹正", "生日特别奖", cfg.finaleAward, "✧", "#7b202b"]
@@ -505,7 +514,7 @@ function cert(k) {
       '</h2><div class="recipient">' +
       (last ? "<small>获奖人</small>　尹正" : name) +
       "</div>" +
-      (last ? "十二月三十日　·　生日快乐" : "《" + title + "》") +
+      (last ? "十二月三十日　·　生日快乐" : "《" + title + "》" + extra) +
       (last ? "<hr>颁奖人　满不洲里</div>" : "<hr>满不洲里　 ·　 12.30</div>") +
       (last
         ? btn("领取纪念票根","souvenir(true)","primary")+btn(room===4?"回到星空":"奖项册",room===4?"closeBox()":"shelf()")
@@ -617,6 +626,8 @@ function resetSave() {
     won = [];
     localStorage.removeItem("bts1");
     localStorage.removeItem("award10");
+    localStorage.removeItem("midnightScript");
+    localStorage.removeItem("lastCatch");
     localStorage.removeItem("birthday-bake-v1");
     localStorage.removeItem("drinks");
     localStorage.removeItem("bar11");
@@ -709,7 +720,7 @@ async function mountStudio() {
     "<output>正在布置档案室…</output><nav>" +
     btn("‹ 戏台幕后", "go(2)") +
     btn("角色墙", "studio.gallery()") +
-    btn("档案室 · 目录", "directory()") +
+    btn('<span class="roomPrefix">档案室 · </span>目录', "directory()") +
     btn("阳台门 ›", "door()") +
     '</nav><button class="backDesk" hidden>退回桌前</button>';
   document.body.insertBefore(host, dust);
@@ -740,7 +751,7 @@ async function mountVenue(n) {
   host.innerHTML =
     "<output>正在准备场景…</output><nav>" +
     btn("‹ 档案室", "go(1)") +
-    btn(places[n] + " · 目录", "directory()") +
+    btn('<span class="roomPrefix">'+places[n]+' · </span>目录', "directory()") +
     (n === 2
       ? btn("海岸 ›", "go(3)")
       : btn("烟花", "studio.sky()") + btn("戏台幕后 ›", "go(2)")) +

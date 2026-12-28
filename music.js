@@ -409,7 +409,8 @@ function race(notes, duration, src, offset) {
     if (playing && t < -1.6) return;
     if (t >= duration || a.ended) {
       for (let n of [...live]) judge(n, "Miss");
-      game(
+      recordAward();
+      show(
         "<h2>终点　·　" +
           Math.round((points / (notes.length * 2)) * 100) +
           "%</h2><p>" +
@@ -420,7 +421,7 @@ function race(notes, duration, src, offset) {
           max +
           "</p>" +
           btn("再跑一次", "rally()") +
-          btn("领取奖项", "win()"),
+          btn("查看奖项", "win()","primary"),
       );
       return;
     }

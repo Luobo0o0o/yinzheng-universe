@@ -1318,6 +1318,13 @@ export function build(host, api) {
       dist = portrait ? Math.min(8, 4.25 / aspect) : 4.35;
     target.set(0.74 * pan + px * 0.38, 2.74 - py * 0.33, portrait ? 6.3 : 6.06);
     look.set(pan, 1 + tilt - py * 0.12, 0);
+    if(state==="desk"){
+      const narrow=T.MathUtils.clamp((1.38-aspect)/.83,0,1);
+      target.z=6.06+5.9*narrow;
+      target.y+=1.72*narrow;
+      look.y-=.035*narrow;
+      if(aspect>2.1&&mobile)look.y-=.18;
+    }
     if (close) {
       target.set(
         -2.1,
@@ -1426,7 +1433,7 @@ export function build(host, api) {
     );
     prompt(
       state === "desk"
-        ? labels[hover] || "拖动环顾　·　探索桌上的物件"
+        ? labels[hover] || (portrait?"左右拖动环顾　·　横屏视野更宽":"拖动环顾　·　探索桌上的物件")
         : messages[state],
     );
     if(state==="desk"){

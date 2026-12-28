@@ -121,7 +121,7 @@ async function diff() {
         clue = -1;
         tone(510 + found.size * 34);
         draw();
-        if (found.size === 10) later(win, 1100);
+        if (found.size === 10) { recordAward(); later(win, 1100); }
       },
     );
   }

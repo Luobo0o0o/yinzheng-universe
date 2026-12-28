@@ -312,3 +312,126 @@ section .cert.award:has(.recipient small) hr{border-color:#e3b75d99}
 #daySwitch[aria-checked=true] svg:last-child,#daySwitch[aria-checked=false] svg:first-child{color:#36211b}
 #gardenHint{position:absolute;bottom:max(13%,64px);left:0;width:100%;pointer-events:none;text-align:center;color:#ffe4b0;letter-spacing:.16em;text-shadow:0 1px 6px #000,0 1px 3px #000}
 #gardenHint:empty{display:none}
+
+/* Small webviews: keep the touch targets and captions in separate rows. */
+@media (max-width:760px),(max-height:540px),(pointer:coarse) and (max-width:1050px){
+ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;--edge:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));--foot:max(9px,env(safe-area-inset-bottom));--head:max(8px,env(safe-area-inset-top))}
+ header,footer{left:var(--edge);right:var(--edge)}
+ header{top:var(--head)}
+ footer{bottom:var(--foot)}
+ #brand,#tools,#bag{white-space:nowrap;flex-shrink:0}
+ #brand{font-size:13px;letter-spacing:.1em;gap:6px}
+ #brand svg{width:28px;height:28px}
+ header button{margin:0 0 0 5px;padding:6px}
+ #tools svg{width:19px;height:19px}
+ #bag{padding:0 9px;font-size:12px;letter-spacing:.04em;height:34px}
+ #tools #daySwitch svg{width:16px;height:16px}
+ #studio nav:not([hidden]){display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.1vw,10px);padding:0 var(--edge);bottom:var(--foot);width:100%}
+ #studio nav button,#studio .backDesk,#studio .gestures{margin:0;white-space:nowrap;height:36px;min-height:36px;padding:0 clamp(8px,2vw,16px);font-size:13px;letter-spacing:.04em}
+ #studio .backDesk,#studio .gestures{bottom:var(--foot)}
+ #studio:not(.wallOpen) output,#studio:not(.wallOpen):has(.backDesk:not([hidden])) output{bottom:calc(var(--foot) + 46px);padding:0 var(--edge);font-size:13px;line-height:1.45;letter-spacing:.055em;box-sizing:border-box}
+ #studio.wallOpen:has(.backDesk) output{bottom:calc(var(--foot) + 8px);width:calc(100% - 122px);left:var(--edge);line-height:1.2;font-size:12px;padding:0}
+ #studio.wallOpen .backDesk{bottom:var(--foot);right:var(--edge)}
+ #studio .gestures{left:var(--edge);translate:none}
+ body:has(section:not([hidden])) header,body.panelOpen header{display:none!important}
+ body section:not(:has(.finder)){z-index:5;padding:calc(var(--head) + 4px) calc(var(--edge) + 38px) var(--foot);grid-template-columns:minmax(0,1fr);overflow-x:hidden;overscroll-behavior:contain}
+ section #close{top:var(--head);bottom:auto;right:var(--edge);width:35px;height:35px;margin:0;z-index:5}
+ section article{min-width:0;width:100%;max-width:900px}
+ body.end #endTitle{top:calc(var(--head) + 6px);margin:0;font-size:14px;line-height:1.4;letter-spacing:.08em}
+ body.end nav:not(:empty){bottom:var(--foot);max-width:calc(100% - var(--edge)*2);padding:4px 6px}
+ body.end nav button,body.end nav button.primary{height:31px;padding:0 10px;font-size:12px;margin:2px}
+}
+@media(max-width:600px){
+ #studio nav .roomPrefix{display:none}
+ #studio nav button{font-size:clamp(12px,3.4vw,14px);padding:0 clamp(6px,2.3vw,13px);letter-spacing:0;flex:0 1 auto}
+ #studio nav:not([hidden]){gap:5px}
+ #brand{font-size:12px;gap:4px;letter-spacing:.04em}
+ #vol{top:41px;right:4px;position:absolute;width:78px}
+ header:has(#daySwitch:not([hidden])) #brand{font-size:0;gap:0}
+ body.end #endTitle{top:calc(var(--head) + 48px);width:100%;left:0;max-width:none}
+ body.end nav:not(:empty){display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px);border-radius:20px}
+ body.end nav button,body.end nav button.primary{padding:0 7px;letter-spacing:0}
+ body.end nav.baking>div{width:100%}
+ body section:not(:has(.finder)){padding:calc(var(--head) + 43px) 9px calc(var(--foot) + 5px)}
+ #studio:has(.gestures:not([hidden])) .backDesk{left:auto;right:var(--edge);translate:none}
+ #studio .gestures{font-size:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ section article{font-size:14px;line-height:1.4}
+ section article h2{font-size:19px;margin:4px auto 8px}
+ section article p{margin:6px auto}
+ section article button{padding:7px 11px;font-size:13px;margin:3px}
+ section article .paper:not(.ticket,.cert){padding:18px 21px;margin:6px auto}
+ section article:has(#atelier){display:grid;grid-template-columns:1fr minmax(0,1.15fr);grid-template-rows:auto auto auto auto auto;align-items:center;align-content:center;column-gap:14px}
+ #atelier{display:contents}
+ #atelier canvas{grid-column:2;grid-row:1/7;width:min(86dvh,100%,410px)}
+ section article:has(#atelier)>:not(#atelier),#atelier>:not(canvas){grid-column:1}
+ #atelier p{font-size:13px;line-height:1.55}
+ #atelier small{margin-top:10px}
+ section:has(.inspection) article{width:100%}
+ .inspection>small{display:none}
+ .inspection h2{margin:0;font-size:15px}
+ #prints{gap:14px;margin:9px auto}
+ #prints canvas{width:min(45%,calc((100dvh - var(--head) - var(--foot) - 115px)*1.5))}
+ #eStatus{margin:8px auto 2px;font-size:12px}
+ .race .highway{height:calc(100dvh - var(--head) - var(--foot) - 128px)}
+ .race .keys button{height:52px;margin:0}
+ .shelf button{padding:5px 1px;font-size:12px}
+ .shelf button svg{width:21px;margin-bottom:2px}
+ .shelf button small{margin-top:2px}
+ .barroom{display:grid;grid-template-columns:56% 44%;align-items:center;padding:5px;border-width:3px}
+ .barroom>small{grid-column:1;grid-row:1}
+ #rack11{grid-column:1;grid-row:2/5}
+ #rack11>div{grid-template-columns:1.6em repeat(6,1fr)}
+ #rack11 button{font-size:11px;padding:2px 0}
+ #barStage{grid-column:2;grid-row:1/3;width:100%;gap:12%;height:155px;transform:scale(.83);transform-origin:bottom;margin-top:-22px}
+ #barTip,.barControls{grid-column:2;font-size:12px}
+ .barroom details{grid-column:1/-1}
+ .barControls button{padding:5px 9px}
+ .garage{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ #shell{grid-column:1;grid-row:1/7;width:100%;height:58dvh}
+ .garage small,#stick,#tune,#paints{grid-column:2}
+ #stick img{width:clamp(28px,4.4vw,45px)}
+ #stick button{margin:0 1px}
+ .garage button{font-size:12px;padding:5px;margin:2px}
+ .garage :is(#exportHelm,#ride){grid-column:2;grid-row:5;justify-self:start;width:47%}
+ .garage button#ride{justify-self:end}
+ body.end nav.baking button{height:26px;padding:0 8px;margin:1px}
+ body.end nav.baking>div:nth-child(2){border:none;margin:0;padding:0}
+}
+
+@media (orientation:landscape) and (max-height:540px){
+ section article:has(.shelf){display:grid;grid-template-columns:minmax(0,1fr) minmax(142px,24%);gap:5px 12px;align-items:center;align-content:center}
+ section article:has(.shelf)>:not(.shelf){grid-column:2}
+ section article:has(.shelf)>h2{font-size:15px;letter-spacing:.07em}
+ section .shelf{grid-column:1;grid-row:1/7}
+ section .shelf button{margin:2px;font-size:clamp(10px,1.65vw,14px);letter-spacing:0}
+ section article:has(.shelf)>button{font-size:12px;letter-spacing:0;padding:5px}
+ section .script{font-size:14px;line-height:1.75;max-width:740px}
+ section .script hr{margin:4px 0}
+ section .script input{line-height:1.2}
+ section:has(.ocean) article{display:grid;grid-template-columns:minmax(0,1fr) 27%;gap:4px;align-items:center}
+ section:has(.ocean) article>:not(.ocean){grid-column:2}
+ section article .ocean{grid-column:1;grid-row:1/8;height:78dvh}
+ body.end nav.baking:not(:empty){padding:3px}
+}
+@media(max-width:360px){
+ #studio nav:not([hidden]){gap:3px;padding:0 4px}
+ #studio nav button{padding:0 6px}
+ #brand svg{width:22px;height:22px}
+ #bag{padding:0 6px}
+}
+
+@media (max-height:340px) and (orientation:landscape){
+ section article:has(.script)>small,section article:has(.garage)>small{display:none}
+ section article:has(.script)>p,section article:has(.garage)>p{margin:2px auto}
+ section article:has(.script)>h2,section article:has(.garage)>h2{font-size:16px;margin:2px}
+}
+section .cert.award button.scriptSave{display:inline-block;color:inherit;background:none;border:0;border-bottom:1px solid currentColor;border-radius:0;line-height:1.2;padding:4px 2px;font-size:.92em;letter-spacing:.05em;margin:0 0 0 10px;vertical-align:middle}
+.script{overflow-wrap:anywhere}
+@media(max-width:600px){
+ section .script input{font-size:16px}
+ section .cert.award{width:100%;margin-inline:auto}
+ section .cert.award .recipient{font-size:26px}
+ section .cert.award h2{font-size:clamp(18px,5.6vw,24px);letter-spacing:.09em}
+}
