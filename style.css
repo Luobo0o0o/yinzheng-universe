@@ -521,30 +521,31 @@ img {
   animation: none;
 }
 .entranceGate.opening {
-  animation: entranceClear 1.4s both;
+  animation: entranceClear 1.8s both;
 }
 @keyframes entranceClear {
   0%, 82% {opacity: 1}
   100% {opacity: 0}
 }
-.gate i {
+.entranceGate i {
   width: 50%;
-  background: linear-gradient(100deg, #210810, #741726 60%, #390a13);
-  box-shadow:
-    inset 0 0 0 4vw #380b17,
-    inset 0 0 0 calc(4vw + 5px) #bc925b;
-  border: 5px ridge #946234;
-  transform-origin: left;
-  animation: push 1.4s both;
+  position:relative;
+  transform-style:preserve-3d;
+  transform-origin:left;
+  background:#36150c;
+  animation:push 1.8s cubic-bezier(.43,.02,.18,1) both;
 }
-.gate i + i {
-  transform-origin: right;
-  --angle: 88deg;
+.entranceGate canvas {display:block;width:100%;height:100%}
+.entranceGate i + i { transform-origin:right; --angle:89deg }
+.entranceGate i::after {
+  content:""; position:absolute;top:0;left:100%;height:100%;
+  width:clamp(14px,3.6vw,70px);
+  background:linear-gradient(90deg,#b37b39,#4a2316 6%,#24100c 18%,#572c1a 28%,#130705 95%,#825229);
+  transform-origin:left;transform:rotateY(90deg);
 }
+.entranceGate i + i::after {left:auto;right:100%;transform-origin:right;transform:rotateY(-90deg)}
 @keyframes push {
-  to {
-    transform: rotateY(var(--angle, -88deg));
-  }
+  to {transform:rotateY(var(--angle,-89deg))}
 }
 @keyframes gateFade {
   0%,

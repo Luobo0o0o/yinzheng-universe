@@ -829,30 +829,31 @@ img {
   animation: none;
 }
 .entranceGate.opening {
-  animation: entranceClear 1.4s both;
+  animation: entranceClear 1.8s both;
 }
 @keyframes entranceClear {
   0%, 82% {opacity: 1}
   100% {opacity: 0}
 }
-.gate i {
+.entranceGate i {
   width: 50%;
-  background: linear-gradient(100deg, #210810, #741726 60%, #390a13);
-  box-shadow:
-    inset 0 0 0 4vw #380b17,
-    inset 0 0 0 calc(4vw + 5px) #bc925b;
-  border: 5px ridge #946234;
-  transform-origin: left;
-  animation: push 1.4s both;
+  position:relative;
+  transform-style:preserve-3d;
+  transform-origin:left;
+  background:#36150c;
+  animation:push 1.8s cubic-bezier(.43,.02,.18,1) both;
 }
-.gate i + i {
-  transform-origin: right;
-  --angle: 88deg;
+.entranceGate canvas {display:block;width:100%;height:100%}
+.entranceGate i + i { transform-origin:right; --angle:89deg }
+.entranceGate i::after {
+  content:""; position:absolute;top:0;left:100%;height:100%;
+  width:clamp(14px,3.6vw,70px);
+  background:linear-gradient(90deg,#b37b39,#4a2316 6%,#24100c 18%,#572c1a 28%,#130705 95%,#825229);
+  transform-origin:left;transform:rotateY(90deg);
 }
+.entranceGate i + i::after {left:auto;right:100%;transform-origin:right;transform:rotateY(-90deg)}
 @keyframes push {
-  to {
-    transform: rotateY(var(--angle, -88deg));
-  }
+  to {transform:rotateY(var(--angle,-89deg))}
 }
 @keyframes gateFade {
   0%,
@@ -6250,6 +6251,7 @@ function booth() {
   setTimeout(() => {
     locked = false;
     dispense();
+    setTimeout(theatreDoors,180);
   }, 1050);
 }
 function ticket(stored=false) {
@@ -6281,16 +6283,121 @@ function ticket(stored=false) {
     },
   );
 }
+let oakLeaves;
+function theatreDoors(){
+  const aspect=innerWidth/(2*innerHeight);
+  const h=1100,w=Math.round(h*Math.min(1.65,Math.max(.22,aspect)));
+  const unit=Math.min(1,w/615),rail=100*unit;
+  if(oakLeaves?.[0].width===w)return oakLeaves;
+  function leaf(side){
+    const board=document.createElement('canvas');board.width=w;board.height=h;
+    const g=board.getContext('2d');
+    let seed=7231+side*825;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const grad=(x,y,a,b,colors)=>{
+      const f=g.createLinearGradient(x,y,a,b);
+      colors.forEach((c,i)=>f.addColorStop(i/(colors.length-1),c));return f
+    };
+    const brass=['#412210','#916035','#ebbf73','#976335','#583118','#ba8345','#ffdfa1','#936031','#351906'];
+    const dark='#140605';
+    function wood(x,y,W,H){
+      g.fillStyle=grad(x,y,x+W,y,['#33100c','#542016','#73301b','#502018','#30110c']);
+      g.fillRect(x,y,W,H);
+      for(let i=0;i<W*2;i++){
+        const u=x+rand()*W,k=u/75,amp=3+4*Math.sin(k),v=y+rand()*H*.64;
+        g.strokeStyle=rand()<.52?'#23070330':'#ffb46018';g.lineWidth=.4+rand()**5*6;
+        g.beginPath();g.moveTo(u,y-25);
+        g.bezierCurveTo(u+amp,v,u-amp*2,v+H*.14,u+Math.sin(k)*8,y+H+25);g.stroke()
+      }
+    }
+    wood(0,0,w,h);
+    function line(path,width,color){g.strokeStyle=color;g.lineWidth=width;g.stroke(path)}
+    function trim(y,b,arch){
+      const margin=rail,arc=Math.min(w*.31,200);
+      const outline=(d)=>{
+        const p=new Path2D(),x=margin+d,Y=y+d,B=b-d;
+        p.moveTo(x,B);p.lineTo(x,Y+arch*arc);
+        if(arch)p.bezierCurveTo(x,Y-arc*.32,w-x,Y-arc*.32,w-x,Y+arc);
+        else p.lineTo(w-x,Y);
+        p.lineTo(w-x,B);p.closePath();return p
+      };
+      const p=outline(0);
+      g.save();g.shadowColor='#100100';g.shadowBlur=18*unit;g.shadowOffsetY=9*unit;
+      line(p,53*unit,dark);g.restore();
+      for(const [size,color] of [[52,'#260e08'],[49,'#965532'],[46,'#451610'],[39,'#29100d'],[35,'#a6653e'],[32,'#78321a'],[24,'#421709'],[16,'#1c0806'],[12,'#85442b'],[9,'#2b0a07']])line(p,size*unit,color);
+      const gold=grad(0,y,w,b,brass);
+      line(outline(-20*unit),3.2*unit,gold);
+      g.save();g.clip(p);wood(margin,y,w-margin*2,b-y);
+      g.shadowColor='#0e0201';g.shadowBlur=24*unit;g.shadowOffsetY=10*unit;
+      line(p,17*unit,dark);g.restore();
+      for(const [inset,color] of [[19,'#9b5a35'],[22,'#29100b'],[28,'#421910'],[33,'#b26234'],[35,'#371409']])
+        line(outline(inset*unit),3.4*unit,color);
+      line(outline(46*unit),1.8*unit,gold);
+      if(arch){
+        const mid=w/2,cy=y+arc+55*unit,r=Math.min(94*unit,(w-2*margin)*.32);
+        g.save();g.translate(mid,cy);
+        for(let j=0;j<24;j++){
+          g.rotate(Math.PI/12);g.beginPath();g.moveTo(0,-r*.33);g.lineTo(0,-r*(j%2?.72:1));g.strokeStyle='#ce9453';g.lineWidth=1.6*unit;g.stroke()
+        }
+        const reel=new Path2D();reel.arc(0,0,r*.46,0,Math.PI*2);
+        for(let j=0;j<5;j++)reel.moveTo(r*.41*Math.cos(j*1.256),r*.27*Math.sin(j*1.256)),reel.arc(r*.27*Math.cos(j*1.256),r*.27*Math.sin(j*1.256),r*.124,0,Math.PI*2);
+        g.fillStyle=grad(-r,-r,r,r,brass);g.fill(reel,'evenodd');g.restore()
+      }
+    }
+    trim(54,682,1);trim(775,982,0);
+    const x=side?rail*.38:w-rail*.38;
+    const edge=side?0:w-9*unit;
+    g.fillStyle=grad(edge,0,edge+9*unit,0,brass);g.fillRect(edge,0,9*unit,h);
+    function bolt(X,Y,R){
+      const p=g.createRadialGradient(X-R*.36,Y-R*.47,0,X,Y,R);
+      ['#fff0af','#bd8440','#512810','#1a0804'].forEach((c,i)=>p.addColorStop(i/3,c));
+      g.fillStyle=p;g.beginPath();g.arc(X,Y,R,0,7);g.fill()
+    }
+    for(const Y of [729,1058]){
+      const half=Y===729?9*unit:28;
+      g.fillStyle=grad(0,Y-half,0,Y+half,brass);g.fillRect(14,Y-half,w-28,half*2);
+      for(let i=0;i<5;i++)bolt(25+(w-50)*i/4,Y,4*unit)
+    }
+    g.save();g.translate(x,536);g.scale(Math.max(.56,unit),Math.max(.72,unit));
+    const plate=new Path2D();plate.moveTo(0,-171);
+    for(const k of [1,-1]){
+      plate.lineTo(k*14,-146*k);plate.lineTo(22*k,-135*k);plate.lineTo(22*k,135*k);plate.lineTo(14*k,146*k);plate.lineTo(0,171*k)
+    }
+    plate.closePath();g.shadowColor='#0a0000';g.shadowBlur=14;g.shadowOffsetX=6;g.shadowOffsetY=10;
+    g.fillStyle=grad(-22,0,22,0,brass);g.fill(plate);g.shadowBlur=g.shadowOffsetY=g.shadowOffsetX=0;
+    line(plate,2,'#d69854');line(plate,1,'#442315');
+    for(const d of [-1,1]){
+      bolt(0,d*140,5);bolt(0,d*99,27);bolt(0,d*99,18);
+    }
+    g.shadowColor='#100300';g.shadowBlur=9;g.shadowOffsetX=10;g.shadowOffsetY=13;
+    g.fillStyle=grad(-13,0,13,0,brass);g.fillRect(-13,-102,26,204);
+    g.shadowBlur=g.shadowOffsetX=g.shadowOffsetY=0;
+    for(const y of [-102,-94,-85,81,90,98])g.fillRect(-17,y,34,5);
+    g.restore();
+    // Patina, small scratches and a warm pool of light over the handles.
+    for(let i=0;i<14500;i++){
+      g.fillStyle=rand()>.5?'#ffe19833':'#17030044';
+      g.fillRect(rand()*w,rand()*h,.4+rand()*1.8,.8+rand()**14*8)
+    }
+    const light=g.createRadialGradient(x,399,0,x,399,Math.max(790,w*1.08));
+    light.addColorStop(0,'#ffa94824');light.addColorStop(.54,'#18020722');light.addColorStop(1,'#0b0104ce');
+    g.fillStyle=light;g.fillRect(0,0,w,h);
+    return board
+  }
+  return oakLeaves=[leaf(0),leaf(1)]
+}
+
 async function openGate(n) {
   if (locked || document.querySelector(".entranceGate")) return;
   const gate = document.createElement("div");
   gate.className = "gate entranceGate";
   gate.innerHTML = "<i></i><i></i>";
+  theatreDoors().forEach((canvas,i)=>gate.children[i].append(canvas));
   document.body.append(gate);
   const paint = () => new Promise(resolve => requestAnimationFrame(resolve));
   try {
     // Keep the doors opaque until both the scene and its first mobile frame are ready.
-    const hold = new Promise(resolve => setTimeout(resolve, 280));
+    const hold = new Promise(resolve => setTimeout(resolve, 720));
     await paint();
     await paint();
     await go(n,true);
@@ -6301,7 +6408,7 @@ async function openGate(n) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     gate.classList.add("opening");
     await new Promise(resolve => {
-      const timer = setTimeout(resolve, 1650);
+      const timer = setTimeout(resolve, 2100);
       gate.addEventListener("animationend", e => {
         if(e.target===gate){clearTimeout(timer);resolve()}
       });
