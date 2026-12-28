@@ -17,6 +17,52 @@ let room = 0,
 const btn = (t, f, c = "") =>
     '<button class="' + c + '" onclick="' + f + '">' + t + "</button>",
   photo = (i, n = 1) => "art/0" + (i + 1) + "-" + n + ".jpg";
+// Shared foley bus. Only noise and filtering, no additional media downloads.
+let foleyBus,noiseBuffer,surf;
+function enableFoley(){
+  if(silent||!window.AudioContext)return;
+  ac??=new AudioContext();
+  if(ac.state==="suspended")ac.resume().catch(()=>{});
+  if(foleyBus)return;
+  foleyBus=ac.createGain();foleyBus.connect(ac.destination);
+  noiseBuffer=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);
+  const samples=noiseBuffer.getChannelData(0);
+  for(let j=0;j<samples.length;j++)samples[j]=Math.random()*2-1;
+  syncFoley()
+}
+function syncFoley(){
+  if(!foleyBus)return;
+  const t=ac.currentTime,quiet=silent||document.hidden||document.querySelector("video,.race");
+  foleyBus.gain.setTargetAtTime(quiet?0:level,t,.015);
+  if(room===3&&!quiet){
+    if(surf)return;
+    const src=ac.createBufferSource(),low=ac.createBiquadFilter(),gain=ac.createGain();
+    const swell=ac.createOscillator(),depth=ac.createGain();
+    src.buffer=noiseBuffer;src.loop=true;
+    low.type="lowpass";low.frequency.value=740;low.Q.value=.28;
+    swell.frequency.value=.147;depth.gain.value=485;
+    swell.connect(depth).connect(low.frequency);
+    gain.gain.value=0;gain.gain.setTargetAtTime(.24,t,.56);
+    src.connect(low).connect(gain).connect(foleyBus);src.start();swell.start();
+    surf=()=>{gain.gain.setTargetAtTime(0,ac.currentTime,.07);src.stop(ac.currentTime+.4);swell.stop(ac.currentTime+.4)}
+  }else if(surf){surf();surf=null}
+}
+function foley(kind){
+  enableFoley();if(!foleyBus||silent)return;
+  function burst(delay,hz,end,len,vol,q=.55){
+    const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain(),t=ac.currentTime+delay;
+    src.buffer=noiseBuffer;filter.type="bandpass";filter.Q.value=q;
+    filter.frequency.setValueAtTime(hz,t);filter.frequency.exponentialRampToValueAtTime(end,t+len);
+    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(vol,t+len*.18);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+len);
+    src.connect(filter).connect(gain).connect(foleyBus);src.start(t,Math.random()*2);src.stop(t+len)
+  }
+  if(kind==="drawer"){burst(0,220,510,.38,.31,1.4);burst(.31,146,83,.12,.58)}
+  if(kind==="paper"){burst(0,1200,5090,.24,.093);burst(.105,4360,850,.32,.104)}
+  if(kind==="air")burst(0,920,290,.6,.165);
+  if(kind==="spray")burst(0,5700,2380,.34,.085);
+  if(kind==="cloth")burst(0,2150,470,.82,.11)
+}
 function tone(h = 500, d = 0.16) {
   if (silent) return;
   ac ??= new AudioContext();
@@ -41,6 +87,7 @@ opening.src = aqua;
 document.addEventListener("click", unlockOpening, true);
 document.addEventListener("touchend", unlockOpening, true);
 function unlockOpening(e) {
+  if(!silent)enableFoley();
   if (soundTouched || e.target.closest?.("#sound")) return;
   if (!entered) {
     entered = true;
@@ -52,6 +99,7 @@ function unlockOpening(e) {
 document.addEventListener("pointerdown", unlockOpening, true);
 document.addEventListener("keydown", unlockOpening, true);
 function syncScore() {
+  syncFoley();
   const quiet =
     !entered ||
     silent ||
@@ -69,6 +117,7 @@ new MutationObserver(syncScore).observe(panel, {
 });
 document.addEventListener("visibilitychange", syncScore);
 function volume() {
+  enableFoley();
   syncScore();
   let m = $("video,audio");
   if (m) {
@@ -172,8 +221,16 @@ const points = [
     [81, 68],
   ],
 ];
-async function go(n) {
+async function go(n,inside=false) {
   if (locked || (n === 4 && won.length !== 9 && !gardenPreview)) return;
+  if(!inside&&studio&&n!==room&&document.startViewTransition&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+    locked=true;
+    const transition=document.startViewTransition(async()=>{
+      locked=false;
+      await go(n,true);
+    });
+    return transition.updateCallbackDone
+  }
   locked = true;
   set.querySelectorAll("button").forEach((b) => b.remove());
   main.querySelectorAll("nav").forEach((e) => e.remove());
@@ -395,7 +452,7 @@ function archivalReel(previewOnly=false) {
     v.onended=v.ontimeupdate=v.onpause=v.onerror=v.onplaying=v.onwaiting=null;
     v.pause();v.removeAttribute("src");v.load();
   };
-  v.src=cfg.videos[0];
+  v.src=cfg.videos[0]+"?cut=darkroom3";
   volume();
   if(previewOnly) pauseLabel("开始放映"); else start();
 }
@@ -440,18 +497,18 @@ function cert(k) {
     '<div style="--ink:' +
       color +
       '" class="paper cert award"><small>尹正宇宙颁奖典礼　 /　' +
-      String(k + 1).padStart(2, "0") +
+      (last ? "特别荣誉奖" : String(k + 1).padStart(2, "0")) +
       '</small><div class="trophy">' +
       emblem(k,true) +
       "</div><h2>" +
       award +
       '</h2><div class="recipient">' +
-      name +
+      (last ? "<small>获奖人</small>　尹正" : name) +
       "</div>" +
       (last ? "十二月三十日　·　生日快乐" : "《" + title + "》") +
-      "<hr>满不洲里　 ·　 12.30</div>" +
+      (last ? "<hr>颁奖人　满不洲里</div>" : "<hr>满不洲里　 ·　 12.30</div>") +
       (last
-        ? btn("回到星空", "closeBox()")
+        ? btn("领取纪念票根","souvenir(true)","primary")+btn(room===4?"回到星空":"奖项册",room===4?"closeBox()":"shelf()")
         : special() + btn("奖项册", "shelf()") + btn("继续探索", "closeBox()")),
   );
   $(".cert").onclick = (e) => e.currentTarget.classList.toggle("large");
@@ -478,7 +535,7 @@ function shelf() {
       (localStorage.getItem("award10") && won.length === 9
         ? btn(cfg.finaleAward+" · 尹正", "cert(9)")
         : "") +
-      btn("清除进度", "resetSave()"),
+      btn("分享纪念票根","souvenir()","primary")+btn("清除进度", "resetSave()"),
   );
 }
 async function visit(k) {
@@ -486,11 +543,81 @@ async function visit(k) {
   await go(1 + Math.floor(k / 3));
   play(k);
 }
+const publicCinema="https://luobo0o0o.github.io/yinzheng-universe/";
+async function souvenir(fromAward=false){
+  show('<div class="souvenir"><img alt="尹正宇宙颁奖典礼纪念票根"><div><input maxlength="20" aria-label="观众昵称" placeholder="观众昵称（选填）" autocomplete="off"><button class="primary">分享票根</button><a download="尹正宇宙-纪念票根.png">保存图片</a><button>复制链接</button></div><p role="status">长按图片也能保存 · 扫码进入午夜电影院</p></div>');
+  const box=$(".souvenir"),img=box.querySelector("img"),input=box.querySelector("input"),link=box.querySelector("a"),hint=box.querySelector("p");
+  const [send,copy]=box.querySelectorAll("button");
+  const qr=new Image();qr.src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZoAAAGaAQAAAAAefbjOAAAC/klEQVR4nO2cTW7jMAxGH8cCslSAHCBHsW8wRxr0ZtZRcoAA1rKADM5Ckqs0q04LO2PTCyN19FAJYfnzkakoX77Cr68zYJBBBhlkkEEG7ROScjlkYJb8bIgihPMsMsS6YNhkewatD/WqqjoBxJPKwCz6dgaIDqBTVVV9hNbbnkHrQ3FxAMxCEJethF4TOgIi4rbbnkHbQeG6eAtmgXh6rk//tzMZ9B2ov4nI4FWLU/Dvi/P44d9k0EtCNRJ4BSIoJAfMDvzdCf6eF7Se4sXPZNAPQEFERM4gQzxpjhX9rd5gzqXGVtszaG0f0TiAcH0XYBYN14SGa6J4kC22Z9BWUBCHDFFEdeoU6B5sIDpMjzgIhJYrVVFCE+U2dQq+qBDNkvHFz2TQ9yEZokPfRLIUIXIGwjVR6lCfqFrVFtszaHUfkdUofOst8rsjnepIl7Uq8xH7h+rffbwkDUMpJhRmp8Qz4CcEQMP5XjPQFz+TQT8EyeBzXaEictIsU/2ZgH6C2vDYbHsGrQOVzHKsxYWOPmUTaDNLn8pqixq7h2oeMUH54L2qjr7UGiWFmCD3vNQsYu8QTZc7ewZNT28s3XCziP1DzQevo1fNsaKfOtXRa35V11mtcQSo1Br9CAIuwTJD1d9cylJ2XhMvKmtvz6DVoWIRQbrUVpq5m5EQPPkZ/fhuna4DQDVq+EQpOHxaIkmXc8z6qihZFjV2DS3VJ1TNUqs+2fQ1ujJXZRaxeyhHDel1dkp0uc5Q4kXLAE10ScPvu4BPVeB88TMZ9B2oUahyXMgRAqh+I7U38xG7hx46XVCFqKkUox/dcFOoDgIt8xE1hVjyyZpKLq1Q8xEHgj6+0wXMD8PX0ZVbf7P5iCNATdQojYwH4RLyaMSyxHzE3qG207Uo1g/5pLbPLGocDiqSVDOi76rRWNQ4BOQ+/Sz4LrcvlHipw/p+gnBVrK+xf+hzHlFV7HbYEuqcpeUR+4eexiDGj7GZ5UsbfTUVyyP2D4n9ZzKDDDLIIIMMMugfob81dGYbP+JwsQAAAABJRU5ErkJggg==";
+  send.disabled=true;
+  const date=new Date(),day=[date.getFullYear(),date.getMonth()+1,date.getDate()].map(x=>String(x).padStart(2,"0")).join(".");
+  const final=fromAward||!!(won.length===9&&localStorage.getItem("award10"));
+  const prizes=final?10:won.length;
+  const watched=new Set(JSON.parse(localStorage.getItem("watchedRoles")||"[]")).size;
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(publicCinema);hint.textContent="已复制影院入口"}
+    catch{hint.textContent=publicCinema;hint.style.userSelect="text"}
+  };
+  await qr.decode();if(!box.isConnected)return;
+  const sheet=document.createElement("canvas");sheet.width=1600;sheet.height=740;
+  const c=sheet.getContext("2d"),wine="#681b21",gold="#ffdfa2";
+  function label(str,x,y,size,color=wine,width=920){
+    c.fillStyle=color;c.textAlign="center";c.font='bold '+size+'px Georgia,"Songti SC",SimSun,serif';c.fillText(str,x,y,width)
+  }
+  function line(x,y,x2,y2,color=wine,w=2){
+    c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke()
+  }
+  const paper=c.createLinearGradient(0,0,1200,600);
+  ["#dcac68","#ffeac0","#fff1d0","#e6bc7d"].forEach((v,i)=>paper.addColorStop(i/3,v));
+  function print(){
+    c.fillStyle=paper;c.fillRect(0,0,1600,740);
+    for(const margin of [27,38]){
+      c.lineWidth=margin===27?6:2;
+      c.strokeStyle=wine;c.strokeRect(margin,margin,1600-2*margin,740-2*margin);
+    }
+    for(let i=0;i<40;i++){
+      c.fillStyle=wine;c.fillRect(57+i*30,57,17,10);c.fillRect(57+i*30,672,17,10)
+    }
+    c.setLineDash([10,9]);line(1262,40,1262,700,"#a6673d",3);c.setLineDash([]);
+    label("M I D N I G H T     C I N E M A     /     2 0 2 6 . 1 2 . 3 0",643,131,29);
+    label("尹正宇宙颁奖典礼",643,257,100);
+    line(118,318,451,318);line(835,318,1168,318);
+    label(final?"特别放映 · 终章纪念":"特别放映 · 观影纪念",643,329,35);
+    label(input.value.trim()||"午夜观众",643,431,60,wine,825);
+    line(118,474,1168,474);line(118,591,1168,591);
+    label("收集奖项   "+prizes+" / 10",376,548,42);
+    line(643,492,643,572);
+    label("点亮角色   "+watched,891,548,42);
+    label("观影日期   "+day+"      ·      12 排   30 座      ·      满不洲里",643,646,30);
+    label("纪 念 票 根",1411,130,39);
+    line(1309,169,1513,169);
+    label("12 · 30",1411,273,56);label("ADMIT ONE",1411,327,26);
+    c.imageSmoothingEnabled=false;c.drawImage(qr,1287,373,246,246);
+    label("扫码入场",1411,666,32);
+    img.src=link.href=sheet.toDataURL("image/png");
+    hint.textContent="长按图片也能保存 · 扫码进入午夜电影院"
+  }
+  img.onclick=()=>box.classList.toggle("enlarged");
+  input.oninput=print;print();send.disabled=false;
+  if(!navigator.share)send.textContent="分享指引";
+  send.onclick=async()=>{
+    try{
+      const bytes=Uint8Array.from(atob(img.src.split(",")[1]),x=>x.charCodeAt(0));
+      const file=new File([bytes],"尹正宇宙-纪念票根.png",{type:"image/png"});
+      if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:"尹正宇宙颁奖典礼"});
+      else if(navigator.share){
+        hint.textContent="此设备支持分享链接。分享带二维码的票根请保存图片";
+        await navigator.share({title:"尹正宇宙颁奖典礼",url:publicCinema})
+      }else hint.textContent="保存图片后发给朋友，长按或扫描票根二维码即可入场";
+    }catch(e){if(e.name!=="AbortError")hint.textContent="请长按票根保存，或复制链接分享"}
+  }
+}
 function resetSave() {
   if (confirm("清除本机全部九幕的收集进度？")) {
     won = [];
     localStorage.removeItem("bts1");
     localStorage.removeItem("award10");
+    localStorage.removeItem("birthday-bake-v1");
     localStorage.removeItem("drinks");
     localStorage.removeItem("bar11");
     localStorage.removeItem("reelSecret");
@@ -525,7 +652,7 @@ function air(t) {
   }
   dc.clearRect(0, 0, innerWidth, innerHeight);
   dc.fillStyle = room ? "#ffe19b88" : "#b4d8ff41";
-  for (let j = 1; j < 135; j++) {
+  if(room===0||room===2)for (let j = 1; j < (room?46:135); j++) {
     dc.fillRect(
       (j * 7919 + Math.sin(t / 2400 + j) * 28) % innerWidth,
       (j * 479 + t * (room ? 0.012 : 0.41)) % innerHeight,
@@ -542,6 +669,9 @@ const gardenPreview =
   ["127.0.0.1", "localhost"].includes(location.hostname);
 window.addEventListener("DOMContentLoaded", async () => {
   clearTimeout(watchdog);swim("放映就绪",100);
+  if(preview==="souvenir"&&["127.0.0.1","localhost"].includes(location.hostname)){
+    await go(0);return souvenir()
+  }
   const target = {
     camera: 1, reel: 1,
     gallery: 1,
@@ -588,6 +718,7 @@ async function mountStudio() {
     if (room !== 1 || !host.isConnected) return;
     studio = build(host, {
       tone,
+      foley,
       play,
       earned: (n) => won.some((i) => roles[i][0] === n),
       paused: () => !panel.hidden,
@@ -612,7 +743,7 @@ async function mountVenue(n) {
     btn(places[n] + " · 目录", "directory()") +
     (n === 2
       ? btn("海岸 ›", "go(3)")
-      : btn("昼夜", "studio.day()") + btn("烟花", "studio.sky()")) +
+      : btn("烟花", "studio.sky()") + btn("戏台幕后 ›", "go(2)")) +
     '</nav><button hidden class="backDesk">退回场景</button><button class="gestures" hidden>手势烟花 · 摄像头</button>';
   document.body.insertBefore(host, dust);
   try {
@@ -621,6 +752,7 @@ async function mountVenue(n) {
     studio = build(host, {
       n,
       tone,
+      foley,
       play,
       mingDone: () => {
         id = 5;

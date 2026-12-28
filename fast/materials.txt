@@ -1,0 +1,11 @@
+Texture credits — ambientCG, CC0 1.0
+Local downsized JPEG maps from the zuujis-cc0 mirrors.
+
+Wood001 / Wood011 — Color, 512 px
+https://github.com/zuujis-cc0/ambientcg-materials-wood/tree/main/Wood001
+https://github.com/zuujis-cc0/ambientcg-materials-wood/tree/main/Wood011
+PaintedMetal001 — Metalness mask, 384 px
+PaintedMetal010 — Roughness mask, 384 px
+https://github.com/zuujis-cc0/ambientcg-materials-painted-metal/tree/main/PaintedMetal001
+https://github.com/zuujis-cc0/ambientcg-materials-painted-metal/tree/main/PaintedMetal010
+https://creativecommons.org/publicdomain/zero/1.0/

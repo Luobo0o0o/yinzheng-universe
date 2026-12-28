@@ -17,7 +17,7 @@ const cfg = {
   opera: false,
   fishSeconds: 15,
   rallySong:"",
-  finaleAward:"最佳一人撑起宇宙奖",
+  finaleAward:"最佳尹正奖",
   perfect: 74,
   good: 150,
   bad: 205,

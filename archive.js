@@ -1,6 +1,7 @@
 const mobile = matchMedia("(pointer:coarse)").matches || innerWidth < 850;
 import * as T from "./art/three.module.js";
 import { credits } from "./catalog.js";
+import { woodFinish,metalFinish } from "./finishes.js";
 export function build(host, api) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(42, 1, 0.03, 55),
@@ -145,6 +146,8 @@ export function build(host, api) {
       c.stroke();
     }
   });
+  woodFinish(wood);
+  const wear=metalFinish([black,gold,rim,silver]);
   box(scene, wood, 0, -0.16, 0, 12, 0.32, 5);
   box(scene, gold, 0, -0.1, 2.505, 12, 0.025, 0.015);
   let pad = mat(0x243128, 0.04, 0.78);
@@ -183,12 +186,22 @@ export function build(host, api) {
     s.castShadow = false;
   }
   const sun = new T.DirectionalLight(0xffe4b6, 2.05);
-  sun.position.set(4, 6, 3);
+  sun.position.set(5.6, 4.4, 1.7);
+  sun.shadow.radius=2.2;
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.009;
   scene.add(sun, new T.HemisphereLight(0xffe6ce, 0x987365, 1.14));
+  // A strip of light across the desk, broken by the balcony window frame.
+  const windowLight=canvasMap(512,256,g=>{
+    const grad=g.createLinearGradient(0,0,512,0);
+    grad.addColorStop(0,"#ffa35000");grad.addColorStop(.64,"#ffd89296");grad.addColorStop(1,"#ffc68600");
+    g.filter="blur(6px)";g.fillStyle=grad;
+    for(const y of [9,92,175])g.fillRect(0,y,512,67)
+  });
+  const lightStrip=mesh(scene,new T.PlaneGeometry(6.2,3.15),new T.MeshBasicMaterial({map:windowLight,transparent:true,depthWrite:false,opacity:.23,blending:T.AdditiveBlending}),3.37,.019,-.21);
+  lightStrip.rotation.set(-pi/2,0,.48);lightStrip.raycast=()=>{};lightStrip.castShadow=false;
   const fill = new T.PointLight(0xff9a43, 16, 9);
   fill.position.set(-3, 4, -2);
   scene.add(fill);
@@ -213,6 +226,13 @@ export function build(host, api) {
   let local = new T.PointLight(0xffba60, 7, 4.8);
   local.position.set(0, 1.66, 0.25);
   lamp.add(local);
+  const specks=new T.BufferGeometry(),motes=[];
+  for(let j=0;j<84;j++)motes.push(Math.sin(j*76)*1.06,(j*.673)%1.73,Math.cos(j*15)*.82+.33);
+  const motePositions=new T.Float32BufferAttribute(motes,3);
+  specks.setAttribute("position",motePositions);
+  const moteLight=new T.PointsMaterial({color:0xffd08b,size:.014,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+  const airborne=new T.Points(specks,moteLight);
+  airborne.raycast=()=>{};lamp.add(airborne);
   let chain = group(lamp, 0.46, 1.91, 0.19);
   cyl(chain, rim, 0, -0.22, 0, 0.009, 0.44);
   ball(chain, gold, 0, -0.45, 0, 0.04, 0.065, 0.04);
@@ -230,6 +250,14 @@ export function build(host, api) {
       1.02,
     ).rotation.y = i * 0.018;
   let cover = group(file, 0, 0.125, 0);
+  const leaf=new T.PlaneGeometry(1.52,1.01,18,14),xy=leaf.attributes.position;
+  const sheet=mesh(file,leaf,mat(0xd6ab70,0,.91),0,.112,0);
+  sheet.rotation.x=-pi/2;sheet.material.side=T.DoubleSide;
+  const curls=[];
+  for(let j=0;j<xy.count;j++){
+    const d=Math.max(0,xy.getX(j)-xy.getY(j)-.87);
+    if(d>0)curls.push([j,xy.getX(j),xy.getY(j),d*d])
+  }
   cover.rotation.x = -pi / 2;
   writing(cover, "刑 侦 案 卷", 0, 0.19, 0.005, 1.2, 0.29, "#371f19", 88);
   writing(
@@ -269,6 +297,28 @@ export function build(host, api) {
     cyl(writer, rim, x, 0.705, -0.25, 0.04, 0.035);
   }
   box(writer, gold, 0, 0.32, 0.65, 0.85, 0.045, 0.075);
+  for(const d of [-1,1]){
+    cyl(writer,rim,d*1.061,.77,-.44,.132,.052,"x");
+    cyl(writer,leather,d*1.124,.77,-.44,.118,.083,"x");
+    box(writer,gold,d*.904,.593,-.398,.049,.31,.13);
+  }
+  const gauge=canvasMap(1024,80,g=>{
+    g.fillStyle="#c09552";g.fillRect(0,0,1024,80);g.fillStyle="#381e16";
+    g.font="bold 31px Georgia";
+    for(let k=0;k<=100;k++){
+      g.fillRect(k*10+10,0,3,k%5?18:36);
+      if(k%10===0)g.fillText(k,4+k*10,69)
+    }
+  });
+  mesh(writer,new T.PlaneGeometry(1.77,.112),new T.MeshBasicMaterial({map:gauge}),0,.755,-.282);
+  const legends=canvasMap(1024,512,g=>{
+    g.fillStyle="#ffedc9";g.textAlign="center";g.font="bold 48px Georgia";
+    ["ZXCVBNM,./?","ASDFGHJKL:;","QWERTYUIOP$","1234567890-"].forEach((row,i)=>{
+      for(let j=0;j<11;j++)g.fillText(row[j],64+j*87+(i%2)*29,467-i*128)
+    })
+  });
+  const keyInk=mesh(writer,new T.PlaneGeometry(1.76,.6),new T.MeshBasicMaterial({map:legends,transparent:true,depthWrite:false}),.025,.449,.315);
+  keyInk.rotation.x=-1.978;
   writing(writer, "R E M I N G T O N", 0, 0.51, 0.018, 1, 0.17);
   const machine = group(scene, -2.24, 0, 0.08, "摄影机");
   machine.rotation.y = -0.35;
@@ -296,6 +346,15 @@ export function build(host, api) {
   ])
     cyl(machine, m, x, 1.18, -0.08, r, h, "x");
   let reels = [];
+  const dial=canvasMap(1024,128,g=>{
+    g.fillStyle="#1b1817";g.fillRect(0,0,1024,128);g.fillStyle="#f9ce89";g.font="bold 48px Georgia";
+    for(let i=0;i<64;i++){
+      g.fillRect(i*16,0,4,i%4?32:62);
+      if(i%8===0)g.fillText(["2","2.8","4","5.6","8","11","16","22"][i/8],i*16+5,112)
+    }
+  });
+  mesh(machine,new T.CylinderGeometry(.382,.382,.159,64,1,true),new T.MeshStandardMaterial({map:dial,roughness:.48}),1.52,1.18,-.08).rotation.z=-pi/2;
+  for(const x of [1.187,1.213,1.239,1.265,1.291,1.317])cyl(machine,leather,x,1.18,-.08,.274,.014,"x");
   function reel(p, x, y, z, r) {
     let o = group(p, x, y, z);
     reels.push(o);
@@ -333,7 +392,20 @@ export function build(host, api) {
     reel(machine, x, 2.16, 0.09, 0.59);
   }
   let hinge = group(machine, -0.89, 1.13, 0.48, "舱盖");
-  box(hinge, leather, 0.89, 0, 0, 1.78, 1.14, 0.09);
+  const patina=canvasMap(512,384,g=>{
+    g.fillStyle="#272222";g.fillRect(0,0,512,384);
+    for(let k=0;k<12000;k++){
+      g.fillStyle=k%2?"#a8795030":"#09050662";
+      g.fillRect(Math.random()*512,Math.random()*384,2,2)
+    }
+    g.strokeStyle="#c894613d";
+    for(let i=0;i<120;i++){
+      const x=Math.random()*512,y=i%2?14+Math.random()*18:352+Math.random()*14;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.random()*26,y-4);g.stroke()
+    }
+  });
+  const casing=leather.clone();casing.map=patina;
+  box(hinge, casing, 0.89, 0, 0, 1.78, 1.14, 0.09);
   for (let y of [-0.51, 0.51])
     box(hinge, gold, 0.89, y, 0.054, 1.72, 0.026, 0.024);
   for (let x of [0.064, 1.71]) {
@@ -351,27 +423,60 @@ export function build(host, api) {
   spool.name = "片盘";
   reel(machine, -0.44, 1.14, 0.26, 0.282);
   let strip = group(machine, 0.48, 1.19, 0.39, "胶片");
-  let pieces = [];
-  let frames = loader.load("card-small");
-  frames.colorSpace = T.SRGBColorSpace;
-  for (let i = 0; i < 18; i++) {
-    let a = group(strip);
-    box(a, leather, 0, 0, 0, 0.104, 0.24, 0.008);
-    box(a, mat(i % 2 ? 0xb57c4b : 0x855339), 0, 0, 0.006, 0.076, 0.16, 0.005);
-    for (let y of [-0.101, 0.101])
-      box(a, paper, 0, y, 0.007, 0.028, 0.015, 0.005);
-    let cell = mesh(
-      a,
-      new T.PlaneGeometry(0.077, 0.163),
-      new T.MeshBasicMaterial({ map: frames, color: 0xc39b79 }),
-      0,
-      0,
-      0.011,
-    );
-    cell.rotation.z = pi / 2;
-    cell.scale.set(1.94, 0.45, 1);
-    cell.castShadow = false;
-    pieces.push(a);
+  // One flexible emulsion ribbon. UVs stay fixed to the film during extraction.
+  const pieces=Array.from({length:25},()=>group(strip));
+  let frames=loader.load("card-small");
+  const ribbon=new T.PlaneGeometry(1,1,120,16);
+  const filmInk=new T.ShaderMaterial({
+    side:T.DoubleSide,
+    uniforms:{frameTex:{value:frames},front:{value:1.2},extent:{value:1},clock:{value:0}},
+    vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v; uniform sampler2D frameTex;uniform float front,extent,clock;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(43.21,91.07)))*13451.4);}
+    float noise(vec2 p){
+      vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+    }
+    void main(){
+      vec2 uv=vec2(v.x*extent,v.y);
+      float y=min(uv.y,1.-uv.y);
+      vec2 hole=abs(vec2(fract(uv.x*32.)-.5,y-.073));
+      if(length(max(hole-vec2(.17,.023),0.))<.014)discard;
+      vec2 p=uv*vec2(36.,6.);
+      float n=noise(p)*.064+noise(p*3.)*.024+noise(p*11.)*.011;
+      float d=front-uv.x+n-.052+sin(uv.y*11.+clock*3.)*.013;
+      if(d<0.)discard;
+      float x=fract(uv.x*8.);
+      vec3 col=vec3(.114,.064,.033);
+      if(y>.14&&x>.038&&x<.962){
+        vec3 frame=texture2D(frameTex,vec2(.12+.72*x+.012*floor(uv.x*8.),uv.y)).rgb;
+        col=vec3(1.,.79,.49)*(.07+.76*dot(frame,vec3(.25,.64,.11)));
+      }
+      col+=.07*pow(.5+.5*sin(uv.x*12.+uv.y*.8),6.);
+      col=mix(vec3(.055,.024,.019)+.08*hash(floor(p*16.)),col,smoothstep(.018,.068,d));
+      col+=vec3(1.,.19,.016)*exp(-d*95.)*2.1+vec3(1.,.75,.2)*exp(-d*285.)*1.7;
+      gl_FragColor=vec4(col,1.);
+    }`});
+  const filmMesh=mesh(strip,ribbon,filmInk,0,0,0);
+  filmMesh.frustumCulled=false;filmMesh.castShadow=false;
+  function curveFilm(t,burn){
+    const front=state==="burn"?1.052-burn*1.12:1.3;
+    filmInk.uniforms.front.value=front;
+    filmInk.uniforms.extent.value=pull;
+    filmInk.uniforms.clock.value=t*.001;
+    const pos=ribbon.attributes.position,uv=ribbon.attributes.uv;
+    for(let i=0;i<=120;i++){
+      const u=i/120*pull, curl=state==="burn"?Math.exp(-Math.max(0,front-u)*16):0;
+      const x=1.47*u-.064*curl,y=filmY*u+.12*Math.sin(u*4)+.085*curl,z=.13+.51*u+.09*Math.sin(u*5)+.105*curl;
+      if(i%5===0)pieces[i/5].position.set(x,y,z);
+      const twist=u*.36+curl*1.65, slope=(filmY+.48*Math.cos(4*u))/1.47;
+      for(let j=0;j<=16;j++){
+        const k=j*121+i,w=(uv.getY(k)-.5)*.25;
+        pos.setXYZ(k,x-w*slope,y+w*Math.cos(twist)+curl*.014*Math.sin(17*w+t*.006),z+w*Math.sin(twist));
+      }
+    }
+    pos.needsUpdate=true;
+    ribbon.computeBoundingSphere();ribbon.computeBoundingBox();
   }
   const matches = group(scene, -1.24, 0.106, 1.55, "火柴盒");
   matches.rotation.y = -0.23;
@@ -413,10 +518,7 @@ export function build(host, api) {
   ball(stick, red, 0, 0, 0, 0.055, 0.042, 0.042);
   const glow = new T.PointLight(0xff7e24, 0, 2.7);
   scene.add(glow);
-  const flame = mat(0xffaa32);
-  flame.emissive.setHex(0xff961e);
-  let flick = ball(scene, flame, 0, 0, 0, 0.045, 0.12, 0.05),
-    match = 0,
+  let match = 0,
     matchAim = new V(),
     moveMatch = false;
   const embers = new T.BufferGeometry(),
@@ -427,7 +529,7 @@ export function build(host, api) {
   let sparks = new T.Points(
     embers,
     new T.PointsMaterial({
-      size: 0.046,
+      size: 0.025,
       transparent: true,
       blending: T.AdditiveBlending,
       depthWrite: false,
@@ -452,6 +554,19 @@ export function build(host, api) {
       api.tone(match === 3 ? 960 : 330, 0.12);
     }
   }
+  const fireSheet=mesh(scene,new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{now:{value:0},wide:{value:0}},
+    vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v;uniform float now,wide;
+    void main(){
+      float y=v.y,x=v.x-.5+.12*y*sin(now*11.+y*7.)+.06*y*sin(now*17.-y*8.);
+      float wave=.12*sin(x*33.+now*9.-y*6.)+.08*sin(x*47.-now*12.+y*4.)+.04*cos(x*81.+now*13.);
+      float b=.59+.07*sin(now*11.)+wide*wave-y-pow(abs(x)*2.45,1.55);
+      float a=smoothstep(-.06,.085,b)*smoothstep(.05,.2,y);
+      gl_FragColor=vec4(mix(vec3(1.,.19,.008),vec3(1.,.97,.63),smoothstep(0.,.46,b)),a);
+    }`
+  }),0,0,0);
+  fireSheet.castShadow=false;fireSheet.raycast=()=>{};
   function fireTick(t, f, burn) {
     matches.visible = state !== "print";
     drawer.position.x += ((match ? 0.42 : 0) - drawer.position.x) * f;
@@ -466,24 +581,30 @@ export function build(host, api) {
     }
     const lit = stick.visible && match === 3,
       fire = state === "burn" && burn < 1;
-    sparks.visible = flick.visible = lit || fire;
+    sparks.visible = lit || fire;
     if (!sparks.visible) {
+      fireSheet.visible=false;
       glow.intensity = 0;
       return;
     }
-    if (fire)
-      pieces[Math.min(17, Math.floor((1 - burn) * 18))].getWorldPosition(
-        glow.position,
-      );
+    if (fire) {
+      const k=T.MathUtils.clamp((1.052-burn*1.12)*24,0,23.999);
+      glow.position.copy(pieces[Math.floor(k)].position).lerp(pieces[Math.ceil(k)].position,k%1);
+      strip.localToWorld(glow.position);
+    }
     else glow.position.copy(stick.position);
-    flick.position.copy(glow.position);
-    flick.position.y += 0.093;
-    flick.scale.y = (fire ? 0.24 : 0.106) + Math.sin(t * 0.026) * 0.021;
+    fireSheet.visible=true;
+    fireSheet.position.copy(glow.position);
+    fireSheet.position.z+=.05;
+    fireSheet.position.y+=fire?.155:.083;
+    fireSheet.scale.set(fire?.49:.155,fire?.44:.225,1);
+    fireSheet.material.uniforms.now.value=t*.001;
+    fireSheet.material.uniforms.wide.value=fire?1:0;
     glow.intensity = (fire ? 3 : 1.1) * (0.95 + 0.15 * Math.sin(t * 0.048));
     sparks.position.copy(glow.position);
     for (let i = 0; i < 420; i++) {
       let a = (t * (0.0012 + (i % 5) * 0.0003) + i * 0.618) % 1,
-        r = (fire ? 0.16 : 0.045) * (i % 8 === 0 ? 3 : 1),
+        r = (fire ? 0.124 : 0.032) * (i % 8 === 0 ? 3 : 1),
         j = i * 3;
       xyz[j] =
         r *
@@ -1038,6 +1159,7 @@ export function build(host, api) {
     }
   };
   function click(name) {
+    if(state==="desk"&&["藏书","案卷","放大镜"].includes(name))api.foley("paper");
     if (state === "gallery") {
       if (selected >= 0) readPhoto(-1);
       else if (name?.startsWith("role")) readPhoto(+name.slice(4));
@@ -1204,6 +1326,9 @@ export function build(host, api) {
       );
       look.set(-2.1, state === "out" || state === "burn" ? 0.96 : 1.31, 0.08);
     }
+    if(state==="burn"){
+      target.set(-1.3,1.66,3.44);look.set(-.97,1.03,1.12)
+    }
     if (state === "gallery") wallView(f);
     if (state === "watch") {
       target.set(-1.34, portrait ? 2.1 : 1.09, 1.89);
@@ -1272,27 +1397,10 @@ export function build(host, api) {
     hingeAngle += ((opened ? -1.93 : 0) - hingeAngle) * f;
     hinge.rotation.y = hingeAngle;
     latch.rotation.z = hingeAngle * 0.8;
-    let burn = state === "burn" ? Math.min(1, elapsed / 2) : 0;
+    let burn = state === "burn" ? Math.min(1, elapsed / 3.6) : 0;
     if (!down) filmY += ((state === "burn" ? -0.51 : 0) - filmY) * f;
     strip.visible = opened && pull > 0 && burn < 1;
-    for (let i = 0; i < pieces.length; i++) {
-      let a = i / 18,
-        q = pieces[i];
-      q.visible = a < pull * (1 - burn);
-      q.position.set(
-        a * 1.47,
-        filmY * a + 0.12 * Math.sin(4 * a) + burn * 0.35 * Math.sin(12 * a),
-        0.13 + 0.51 * a + 0.09 * Math.sin(a * 5),
-      );
-      q.rotation.set(
-        a * 0.36 + burn * 6,
-        -0.34 - 0.25 * Math.cos(5 * a),
-        Math.atan((filmY + 0.48 * Math.cos(4 * a)) / 1.47) + burn * a * 4,
-      );
-      q.children[1].material.emissive.setHex(
-        burn && a > 1 - burn - 0.1 ? 0xff4800 : 0,
-      );
-    }
+    if(strip.visible)curveFilm(t,burn);
     spool.rotation.z = -pull * 6;
     if (state === "run") reels.forEach((o) => (o.rotation.z += dt * 6));
     fireTick(t, f, burn);
@@ -1321,13 +1429,25 @@ export function build(host, api) {
         ? labels[hover] || "拖动环顾　·　探索桌上的物件"
         : messages[state],
     );
+    if(state==="desk"){
+      const wind=.11+.94*Math.max(0,Math.sin(t*.00083))**6;
+      for(const [j,x,y,d] of curls)xy.setXYZ(j,x-.14*d*wind,y+.14*d*wind,d*wind);
+      xy.needsUpdate=true;leaf.computeVertexNormals();
+      moteLight.opacity=light?.64:.065;
+      for(let j=0;j<motePositions.count;j++){
+        const y=(motes[j*3+1]+t*.000056)%1.73;
+        motePositions.setXYZ(j,motes[j*3]*(1.12-y*.44)+.13*Math.sin(j+t*.0009),y,motes[j*3+2]+.1*Math.cos(t*.001+j))
+      }
+      motePositions.needsUpdate=true
+    }
+    airborne.visible=state==="desk";
     render.render(scene, cam);
     if ((state === "case" || state === "type") && elapsed > 0.79) {
       let k = state === "case" ? 1 : 2;
       mode("desk");
       api.play(k);
     }
-    if ((state === "run" || state === "burn") && elapsed > 2.45) {
+    if ((state === "run" || state === "burn") && elapsed > (state==="burn"?3.92:2.45)) {
       let burned = state === "burn";
       mode("desk");
       api.done(burned);
@@ -1341,6 +1461,7 @@ export function build(host, api) {
     watch: () => mode("watch"),
     door: () => mode("window"),
     dispose() {
+      frames.dispose();
       dismiss();alive = false;
       cancelAnimationFrame(frame);
       removeEventListener("keydown", keys);
@@ -1350,6 +1471,7 @@ export function build(host, api) {
         o.material?.dispose();
       });
       grain.dispose();
+      wear.dispose();
       environment.dispose();
       render.dispose();
       host.remove();
