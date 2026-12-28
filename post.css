@@ -435,3 +435,8 @@ section .cert.award button.scriptSave{display:inline-block;color:inherit;backgro
  section .cert.award .recipient{font-size:26px}
  section .cert.award h2{font-size:clamp(18px,5.6vw,24px);letter-spacing:.09em}
 }
+.roleDirectory{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,25px)}
+.roleDirectory button{margin:0;min-width:7em;padding:12px 16px;border-radius:30px;letter-spacing:.14em;background:#251317df;border:1px solid #d5ad6e99;color:#ffe1a7;font-size:clamp(16px,2vw,20px)}
+.roleDirectory button:is(:hover,:focus-visible){background:#762f30;border-color:#efcc8a}
+@media(max-width:520px){.roleDirectory{flex-direction:column}.roleDirectory button{width:min(210px,70vw);padding:13px}}
+@media(max-height:540px){#gesture{max-width:80vw;top:48px;font-size:12px;line-height:1.4;padding:6px 10px}}

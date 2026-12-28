@@ -15,7 +15,7 @@ async function handShow(burst, retried = false) {
   }
   const badge = document.createElement("div");
   badge.id = "gesture";
-  let timer;
+  let timer,stopWorker,watchFrame;
   let stage = "申请权限",
     errors = 0;
   const overlay = document.createElement("canvas"),
@@ -27,6 +27,11 @@ async function handShow(burst, retried = false) {
   const video = document.createElement("video");
   video.playsInline = true;
   video.muted = true;
+  video.setAttribute("playsinline","");
+  video.setAttribute("webkit-playsinline","");
+  video.autoplay=true;
+  video.style.cssText="position:fixed;left:0;top:0;width:1px;height:1px;opacity:.001;pointer-events:none";
+  main.append(video);
   let pairFrames = 0,
     lastFist = -Infinity,
     released = -Infinity,
@@ -44,11 +49,12 @@ async function handShow(burst, retried = false) {
   function release() {
     clearTimeout(timer);
     active = false;
+    clearTimeout(watchFrame);stopWorker?.();stopWorker=null;
     overlay.remove();
     cancelAnimationFrame(raf);
     stream?.getTracks().forEach((t) => t.stop());
-    video.srcObject = null;
-    model?.close();
+    video.srcObject = null;video.remove();
+    try{model?.close()}catch{}
     model = null;
   }
   endHands = () => {
@@ -56,6 +62,7 @@ async function handShow(burst, retried = false) {
     badge.remove();
   };
   function fail(err) {
+    if(!active)return;
     if (
       !retried &&
       (err.name === "NotReadableError" ||
@@ -108,6 +115,7 @@ async function handShow(burst, retried = false) {
     clearTimeout(timer);
     badge.onclick = () => endHands();
     stage = "读取视频";
+    badge.textContent="正在打开镜头 · 轻触取消";
     timer = setTimeout(() => {
       if (active) fail(Error("视频启动超时"));
     }, 12000);
@@ -120,45 +128,60 @@ async function handShow(burst, retried = false) {
     if (!active) return;
     stage="下载手势资源"
     badge.textContent="正在准备手势 · 轻触取消"
-    const {HandLandmarker,files,binary,weights}=await prepareGesture(msg=>{if(active)badge.textContent=msg})
+    const assets=await prepareGesture(msg=>{if(active)badge.textContent=msg})
     if(!active)return
-    timer=setTimeout(()=>{if(active)fail(Error("模型启动超时"))},30000)
-    stage = "启动手势识别";
-    badge.textContent = "正在启动手势识别 · 轻触取消";
-    const wasmURL = URL.createObjectURL(
-      binary.slice(0, binary.size, "application/wasm"),
-    );
-    files.wasmBinaryPath = wasmURL;
-    const modelAssetBuffer = new Uint8Array(await weights.arrayBuffer());
-    const init = async (delegate) =>
-      HandLandmarker.createFromOptions(files, {
-        baseOptions: { delegate, modelAssetBuffer: modelAssetBuffer.slice() },
-        runningMode: "VIDEO",
-        numHands: 2,
-      });
-    if (!active) return release();
-    try {
-      model = await init("GPU");
-    } catch (e) {
-      if (!active) return;
-      model = await init("CPU");
-    } finally {
-      URL.revokeObjectURL(wasmURL);
+    const mobile=matchMedia("(pointer:coarse)").matches||/MicroMessenger|iPhone|iPad|Android/.test(navigator.userAgent);
+    stage="启动手势识别";
+    const {HandLandmarker,files,weights}=assets;
+    const init=async delegate=>HandLandmarker.createFromOptions({...files},{
+      baseOptions:{delegate,modelAssetBuffer:new Uint8Array(await weights.arrayBuffer())},
+      runningMode:"VIDEO",numHands:2
+    });
+    let background=false;
+    if(mobile&&!retried&&window.Worker&&window.OffscreenCanvas&&window.createImageBitmap){
+      badge.textContent="正在启动手势识别 · 轻触取消";
+      try{
+        model=await gestureThread(assets,stop=>stopWorker=stop);
+        background=true;
+      }catch{
+        if(!active)return;
+        badge.textContent="正在切换手势兼容模式 · 轻触取消";
+      }
     }
-    clearTimeout(timer);
-    badge.textContent = "手势已就绪 · 请把手放入镜头";
-    if (!active) return release();
-    stage = "识别手势";
-    function scan(t) {
+    if(!active)return release();
+    if(!model){
+      badge.textContent=mobile?"正在启动手势兼容模式 · 轻触取消":"正在启动手势识别 · 轻触取消";
+      timer=setTimeout(()=>{if(active)fail(Error("启动超时，可先轻触夜空放烟花"))},14000);
+      try{model=await init(mobile?"CPU":"GPU")}
+      catch(err){
+        if(!active)return;
+        if(mobile)throw err;
+        model=await init("CPU");
+      }
+      clearTimeout(timer);
+    }
+    if(!active)return release();
+    stage="识别手势";
+    badge.textContent="手势已就绪 · 请把手放入镜头";
+    let busy=false;
+    overlay.width=300;overlay.height=225;
+    function monitor(){
+      clearTimeout(watchFrame);
+      watchFrame=setTimeout(()=>{if(active&&!document.hidden)fail(Error("视频流中断"))},6500);
+    }
+    monitor();
+    async function scan(t) {
       if (!active) return;
       raf = requestAnimationFrame(scan);
-      if (t - last < 50 || video.readyState < 2) return;
-      last = t;
-      try {
-        let hands = model.detectForVideo(video, t).landmarks,
-          p = hands[0];
-        overlay.width = 300;
-        overlay.height = 225;
+      if (busy||t-last<(mobile?78:50)||video.readyState<2||document.hidden)return;
+      last=t;
+      busy=true;
+      try{
+        let hands=background?await model.read(video,t):model.detectForVideo(video,t).landmarks;
+        if(!active)return;
+        monitor();
+        let p=hands[0];
+        ctx.clearRect(0,0,300,225);
         ctx.strokeStyle = "#ffdf98";
         ctx.lineWidth = 2;
         ctx.shadowColor = "#ff9753";
@@ -244,9 +267,10 @@ async function handShow(burst, retried = false) {
                 "%"
               : "食指仙女棒 · 握拳蓄力 · V 蛋糕 · 挥手流星 · 双手星河 · 点此关闭";
       } catch (err) {
-        if (++errors >= 5) fail(err);
+        if(active&&background){fail(Error("视频流中断"));return}
+        if (active && ++errors >= 5) fail(err);
         else console.warn(err);
-      }
+      }finally{busy=false}
     }
     badge.onclick = () => endHands();
     raf = requestAnimationFrame(scan);
@@ -256,80 +280,126 @@ async function handShow(burst, retried = false) {
 }
 
 
-const handParts=new Map(),handListeners=new Set()
-let loadingHands,handStatus=''
+// A worker keeps model compilation and per-frame CPU inference off the scene thread.
+function gestureThread({moduleURL,files,weights},onStop){
+  function run(){
+    let detector;
+    self.onmessage=async({data})=>{
+      try{
+        if(data.files){
+          const {HandLandmarker}=await import(data.moduleURL);
+          detector=await HandLandmarker.createFromOptions(data.files,{
+            baseOptions:{delegate:"CPU",modelAssetBuffer:new Uint8Array(await data.weights.arrayBuffer())},
+            runningMode:"VIDEO",numHands:2
+          });
+          self.postMessage({ready:true});
+        }else{
+          self.postMessage({hands:detector.detectForVideo(data.frame,data.t).landmarks});
+        }
+      }catch(err){self.postMessage({error:String(err)})}
+      finally{data.frame?.close()}
+    }
+  }
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(new Blob(["("+run.toString()+")()"],{type:"text/javascript"}));
+    const thread=new Worker(url);
+    let pending,closed=false;
+    const timeout=setTimeout(stop,8000);
+    function stop(){
+      if(closed)return;
+      closed=true;clearTimeout(timeout);thread.terminate();URL.revokeObjectURL(url);
+      const err=Error("手势线程已停止");pending?.reject(err);reject(err);
+    }
+    onStop(stop);
+    thread.onerror=e=>{e.preventDefault();stop()};
+    thread.onmessage=({data})=>{
+      if(data.ready){
+        clearTimeout(timeout);
+        resolve({close:stop,async read(video,t){
+          const frame=await createImageBitmap(video);
+          if(closed){frame.close();throw Error("视频流中断")}
+          return new Promise((resolve,reject)=>{
+            pending={resolve,reject};thread.postMessage({frame,t},[frame]);
+          });
+        }});
+      }else if(data.error)stop();
+      else {pending?.resolve(data.hands);pending=null}
+    };
+    thread.postMessage({moduleURL,files,weights});
+  })
+}
+const handListeners=new Set();
+let loadingHands,handStatus="";
 async function prepareGesture(report){
- if(report){handListeners.add(report);if(handStatus)report(handStatus)}
- try{
-  loadingHands ||= fetchGesture().catch(e=>{loadingHands=null;throw e})
-  const result=await loadingHands
-  return {...result,files:{...result.files}}
- }finally{handListeners.delete(report)}
+  if(report){handListeners.add(report);if(handStatus)report(handStatus)}
+  try{
+    loadingHands ||= fetchGesture().catch(e=>{loadingHands=null;handStatus="";throw e});
+    return await loadingHands;
+  }finally{handListeners.delete(report)}
 }
 async function fetchGesture(){
- try { return await loadGestureAssets(false) }
- catch (e) {
-   handParts.clear()
-   if(!window.DecompressionStream || ["127.0.0.1","localhost"].includes(location.hostname)) throw e
-   handListeners.forEach(fn=>fn("正在重试手势资源 · 轻触取消"))
-   return loadGestureAssets(true)
- }
-}
-async function loadGestureAssets(raw){
- const {FilesetResolver,HandLandmarker}=await import('./art/vision.js')
- const files=await FilesetResolver.forVisionTasks('art/wasm')
- const kind=files.wasmBinaryPath.includes('nosimd')?'basic':'simd'
- const packed=!raw && !!window.DecompressionStream && !["127.0.0.1","localhost"].includes(location.hostname)
- const groups=packed?[[kind,kind==='basic'?2941141:2945420],['hand',5882509]]:[[files.wasmBinaryPath,0],['art/hand.task',0]]
- const queue=[],sizes=new Map(),total=groups[0][1]+groups[1][1]
- function progress(){
- const pct=total?Math.floor(100*[...sizes.values()].reduce((a,b)=>a+b,0)/total):0
- handStatus='准备手势 '+(total?pct+'%':'')+' · 轻触取消'
- handListeners.forEach(fn=>fn(handStatus))
- }
- const lists=groups.map(([key,size])=>{
- const list=[]
- for(let i=0;i===0||i*393216<size;i++){
- const url=packed?'gesture-v1/'+key+i+'.bin':key
- list.push(url)
- if(handParts.has(url))sizes.set(url,handParts.get(url).size)
- else queue.push([url,Math.min(393216,size-i*393216)])
- }
- return list
- })
- progress()
- async function worker(){
- while(queue.length){
- const [url,len]=queue.shift()
- for(let attempt=0;attempt<3;attempt++){
- let ctrl=new AbortController(),timer
- function reset(){clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),24000)}
- try{
- reset()
- const r=await fetch(url,{cache:attempt?'reload':'force-cache',signal:ctrl.signal,priority:handListeners.size?'high':'low'})
- if(!r.ok)throw Error('HTTP '+r.status)
- let parts=[],n=0
- if(r.body?.getReader){
- const reader=r.body.getReader()
- while(true){
- let {done,value}=await reader.read()
- if(done)break
- reset();parts.push(value);n+=value.length;sizes.set(url,n);progress()
- }
- }else parts.push(await r.blob())
- const b=new Blob(parts)
- if(!b.size||len&&b.size!==len)throw Error('分段不完整')
- handParts.set(url,b);sizes.set(url,b.size);progress();break
- }catch(e){if(attempt===2){queue.length=0;throw e}}finally{clearTimeout(timer)}
- }
- }
- }
- const states=await Promise.allSettled([worker(),worker(),worker()])
- for(const s of states)if(s.status==='rejected')throw s.reason
- const [binary,weights]=await Promise.all(lists.map(list=>{
- const b=new Blob(list.map(url=>handParts.get(url)))
- return packed?unzip(b):b
- }))
- handParts.clear()
- return {binary,weights,files,HandLandmarker}
+  const remote=location.hostname==="luobo0o0o.github.io";
+  const cdn="https://yz-post-1230.pages.dev/vision-v1/";
+  const sizes=new Map();
+  function report(text){
+    handStatus=text+" · 轻触取消";
+    handListeners.forEach(fn=>fn(handStatus));
+  }
+  async function download(path,onBytes,ms){
+    const ctrl=new AbortController();
+    let timer,idle,rearm;
+    const deadline=new Promise((_,reject)=>{
+      const abort=()=>{reject(Error("资源超时"));ctrl.abort()};
+      rearm=()=>{clearTimeout(idle);idle=setTimeout(abort,10000)};
+      timer=setTimeout(abort,ms);
+      rearm();
+    });
+    async function load(){
+      const r=await fetch(path,{signal:ctrl.signal,cache:"force-cache"});
+      if(!r.ok)throw Error("HTTP "+r.status);
+      if(!r.body?.getReader)return r.blob();
+      let reader=r.body.getReader(),parts=[],size=0;
+      for(;;){
+        const {value,done}=await reader.read();
+        if(done)break;
+        rearm();parts.push(value);size+=value.length;onBytes?.(size);
+      }
+      return new Blob(parts);
+    }
+    try{return await Promise.race([load(),deadline])}finally{clearTimeout(timer);clearTimeout(idle)}
+  }
+  async function resource(name,local,compressedSize=0){
+    const show=n=>{
+      if(!compressedSize)return;
+      sizes.set(name,Math.min(n,compressedSize));
+      const pct=Math.min(99,Math.floor([...sizes.values()].reduce((a,b)=>a+b,0)/8827929*100));
+      report("准备手势 "+pct+"%");
+    };
+    if(remote&&(!compressedSize||window.DecompressionStream)){
+      try{
+        const data=await download(cdn+name,show,compressedSize?55000:15000);
+        if(compressedSize&&data.size!==compressedSize)throw Error("资源不完整");
+        return compressedSize?await unzip(data):data;
+      }catch{report("正在切换资源线路")}
+    }
+    const raw=await download(local,null,compressedSize?55000:15000);
+    show(compressedSize);return raw;
+  }
+  report("加载识别脚本");
+  const moduleBlob=await resource("vision.js","art/vision.js");
+  const moduleURL=URL.createObjectURL(moduleBlob.slice(0,moduleBlob.size,"text/javascript"));
+  try{
+    const {FilesetResolver,HandLandmarker}=await import(moduleURL);
+    const files=await FilesetResolver.forVisionTasks("art/wasm");
+    const basic=files.wasmBinaryPath.includes("nosimd");
+    const [binary,weights,loader]=await Promise.all([
+      resource(basic?"basic.bin":"simd.bin",files.wasmBinaryPath,basic?2941141:2945420),
+      resource("hand.bin","art/hand.task",5882509),
+      resource(files.wasmLoaderPath.split("/").pop(),files.wasmLoaderPath)
+    ]);
+    files.wasmBinaryPath=URL.createObjectURL(binary.slice(0,binary.size,"application/wasm"));
+    files.wasmLoaderPath=URL.createObjectURL(loader.slice(0,loader.size,"text/javascript"));
+    handStatus="";
+    return {HandLandmarker,files,weights,moduleURL};
+  }catch(e){URL.revokeObjectURL(moduleURL);throw e}
 }

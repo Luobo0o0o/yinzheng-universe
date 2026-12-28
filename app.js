@@ -294,22 +294,10 @@ async function go(n,inside=false) {
   }
 }
 function directory() {
-  show(
-    "<h2>" +
-      places[room] +
-      "</h2><p>直接探索场景中的物件，窄屏可左右滑动</p>" +
-      (room === 1
-        ? btn("私人片库", "closeBox();studio.safe()") +
-          btn("查看票根", "stub()") +
-          btn("怀表", "closeBox();studio.watch()")
-        : "") +
-      points[room]
-        .map((_, j) => {
-          let k = (room - 1) * 3 + j;
-          return btn(roles[k][0] + " · " + roles[k][1], "play(" + k + ")");
-        })
-        .join(""),
-  );
+  const start=(room-1)*3;
+  show('<div class="roleDirectory" aria-label="'+places[room]+'">'+
+    roles.slice(start,start+3).map(([name],j)=>btn(name,"play("+(start+j)+")")).join("")+
+    '</div>');
 }
 function lightSwitch() {
   world.classList.toggle("mirrorLit");
