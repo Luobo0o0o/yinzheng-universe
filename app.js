@@ -158,6 +158,8 @@ function clean() {
   document.body.classList.remove("panelOpen");
 }
 function closeBox() {
+  if(room===4&&mailboxMotion?.moving)return;
+  if(room===4&&mailboxMotion?.reading)return returnLetter();
   clean();
   if (!room) set.style.transform = "";
   if (room === 4) resumeEnd();

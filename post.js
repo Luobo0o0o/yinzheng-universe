@@ -174,7 +174,16 @@ function writePost() {
     }
   };
 }
+async function returnLetter(next){
+  const motion=mailboxMotion;
+  if(!motion?.reading)return;
+  clean();
+  if(!await motion.putAway())return;
+  resumeEnd();
+  if(next)next()
+}
 async function drawPost() {
+  if(mailboxMotion?.moving)return;
 
   const paper = stationery("<h2>正在抽信…</h2>");
   try {
@@ -186,10 +195,14 @@ async function drawPost() {
       );
       return;
     }
+    if(mailboxMotion){
+      clean();
+      if(!await mailboxMotion.open())return
+    }
     const page = stationery(
       '<h2>致　尹正</h2><div class="words"></div><img hidden alt="手写信，轻触放大"><p class="signature"></p>' +
-        btn("再抽一封", "drawPost()") +
-        btn("我也写一封", "writePost()"),
+        btn("再抽一封", "mailboxMotion?returnLetter(drawPost):drawPost()") +
+        btn("我也写一封", "mailboxMotion?returnLetter(writePost):writePost()"),
     );
     page.querySelector(".words").textContent = letter.body;
     page.querySelector(".signature").textContent = letter.signed;

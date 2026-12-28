@@ -625,3 +625,123 @@ function summerBouquet(T,root){
    rim.rotation.x=Math.PI/2;rim.position.y=y;root.add(rim)
  }
 }
+
+let mailboxMotion=null;
+function gardenMailMotion(T,table,box,cam,contact){
+  const V=T.Vector3, pi=Math.PI;
+  const node=parent=>{const n=new T.Group();parent.add(n);return n};
+  function plane(parent,w,h,color,x=0,y=0,z=0,geo=new T.PlaneGeometry(w,h)){
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,side:T.DoubleSide}));
+    m.position.set(x,y,z);parent.add(m);return m
+  }
+  const envelope=node(table), paper=node(table);
+  envelope.visible=paper.visible=false;
+  plane(envelope,.46,.28,0xe2bd84);
+  const cover=node(envelope);
+  plane(cover,.46,.28,0xffedc8,0,0,.006);
+  const flap=node(cover);
+  flap.position.set(0,.14,.009);
+  const tri=new T.Shape();
+  tri.moveTo(-.23,0);tri.lineTo(0,-.177);tri.lineTo(.23,0);
+  plane(flap,0,0,0xdcb782,0,0,0,new T.ShapeGeometry(tri));
+  plane(flap,0,0,0xffe8b9,0,.005,.001,new T.ShapeGeometry(tri));
+  plane(flap,0,0,0x92252b,0,-.158,.003,new T.CircleGeometry(.035,28));
+  plane(flap,0,0,0xe7ba72,0,-.158,.004,new T.RingGeometry(.024,.026,28));
+  const folds=[];
+  for(const sign of [-1,0,1]){
+    const hinge=node(paper);
+    hinge.position.y=sign*.1;
+    if(sign)folds.push([hinge,sign]);
+    const y=sign*.1;
+    plane(hinge,.418,.2,sign===0?0xf4dfbb:0xffedcf,0,y);
+    for(const x of [-.193,.193])plane(hinge,.002,.2,0xb88749,x,y,.001);
+    if(sign)plane(hinge,.386,.002,0xb88749,0,y+sign*.084,.001);
+    for(let i=-2;i<=2;i++)plane(hinge,.324,.0014,0xdec6a4,0,y+i*.031,.001)
+  }
+  // Flatten the resting sheets into a single shared stationery texture.
+  const card=document.createElement('canvas');
+  card.width=210;card.height=300;
+  const pen=card.getContext('2d');
+  pen.fillStyle='#f4dfbb';pen.fillRect(0,0,210,300);
+  pen.strokeStyle='#b88749';pen.lineWidth=2;pen.strokeRect(8,8,194,284);
+  pen.fillStyle='#cdb897';
+  for(let i=0;i<14;i++)pen.fillRect(24,31+16*i,162,1.5);
+  pen.fillStyle='#942d33';pen.beginPath();pen.arc(164,259,13,0,2*pi);pen.fill();
+  const texture=new T.CanvasTexture(card);texture.colorSpace=T.SRGBColorSpace;
+  const pool=Array.from({length:14},()=>{
+    const sheet=plane(table,.418,.6,0xffffff);
+    sheet.material.map=texture;sheet.visible=false;
+    const shadow=contact(0,-1.322,0,.86,1,.6);
+    shadow.visible=false;
+    return {sheet,shadow}
+  });
+  let state='',start=0,resolve,serial=0,dest,spin,slot;
+  const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+  function begin(mode){
+    state=mode; start=performance.now();
+    document.body.classList.add('mailFlight');
+    return new Promise(done=>resolve=done)
+  }
+  function finish(next,ok=true){
+    state=next;document.body.classList.remove('mailFlight');
+    resolve?.(ok);resolve=null
+  }
+  return {
+    get reading(){return state==='read'},
+    get moving(){return state==='out'||state==='down'},
+    dispose(){finish('',false)},
+    open(){return begin('out')},
+    putAway(){
+      slot=pool[serial++%pool.length];
+      slot.sheet.visible=slot.shadow.visible=false;
+      const a=serial*2.4+Math.random()*.8;
+      dest=new V(2.26+.58*Math.cos(a),-1.305+.002*pool.indexOf(slot),1.24+.23*Math.sin(a));
+      spin=Math.random()*pi*2-pi;
+      return begin('down')
+    },
+    tick(t,alpha){
+      const falling=state==='down';
+      const speed=matchMedia('(prefers-reduced-motion: reduce)').matches?10:1;
+      const s=Math.max(0,t-start)*.001*speed;
+      const q=(at,len)=>smooth((s-at)/len);
+      const dip=falling?q(0,.75):0;
+      cam.position.lerp(new V(2.03,-.08,-3.65+Math.max(3.15,1.72/cam.aspect)),alpha);
+      cam.rotation.x+=(-.27-.31*dip-cam.rotation.x)*alpha;
+      cam.rotation.y+=(-.07-cam.rotation.y)*alpha;
+      if(state==='read')return;
+      const center=table.worldToLocal(new V(0,0,-1).applyQuaternion(cam.quaternion).add(cam.position));
+      const scale=Math.min(1.52,cam.aspect*2.27);
+      if(falling){
+        paper.visible=true;
+        const f=q(0,1.18);
+        paper.position.copy(center).lerp(dest,f);
+        paper.position.x+=.19*Math.sin(3*pi*f)*Math.sin(pi*f);
+        paper.position.y+=.24*Math.sin(pi*f);
+        paper.rotation.set(cam.rotation.x+(-pi/2-cam.rotation.x)*f+.24*Math.sin(4*pi*f),cam.rotation.y*(1-f),spin*f,'YXZ');
+        paper.scale.setScalar(scale+(1-scale)*f);
+        slot.shadow.visible=true;slot.shadow.position.x=dest.x;slot.shadow.position.z=dest.z;
+        slot.shadow.material.opacity=.69*q(.72,.46);
+        if(s>=1.18){
+          slot.sheet.position.copy(dest);slot.sheet.rotation.set(-pi/2,0,spin);
+          slot.sheet.visible=true;paper.visible=false;
+          if(s>=1.46)finish('')
+        }
+        return
+      }
+      box.rotation.z=.036*Math.sin(s*33)*q(.1,.16)*(1-q(.36,.32));
+      envelope.visible=s>.33;
+      const fly=q(.55,.76),pull=q(1.45,.52),open=q(1.83,.48);
+      envelope.position.copy(table.worldToLocal(box.localToWorld(new V(0,2.024,.36+.55*q(.33,.43))))).lerp(center,fly);
+      envelope.position.y-=.49*Math.sin(pi*fly)+.53*pull;
+      envelope.rotation.set(-pi/2+(pi/2+cam.rotation.x)*fly,box.rotation.y*(1-fly)+cam.rotation.y*fly,.14*Math.sin(pi*fly),'YXZ');
+      flap.rotation.x=-pi*q(1.18,.35);
+      envelope.visible=envelope.visible&&pull<1;
+      paper.visible=s>1.44;
+      paper.position.copy(center).add(new V(0,.12*Math.sin(pi*pull),.003).applyQuaternion(cam.quaternion));
+      paper.quaternion.copy(cam.quaternion);
+      paper.scale.setScalar(1+(scale-1)*open);
+      for(const [h,sign] of folds)h.rotation.x=sign*(pi-.035)*(1-q(sign>0?1.8:1.93,.38));
+      if(s>=2.32){paper.visible=false;finish('read')}
+    }
+  }
+}

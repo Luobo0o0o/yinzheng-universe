@@ -120,6 +120,7 @@ async function finale() {
     tilt = pitch;
   });
   endStop = () => {
+    mailboxMotion?.dispose();mailboxMotion=null;
     endHands();
     disposed = true;
     cancelAnimationFrame(frame);
@@ -288,6 +289,7 @@ async function finale() {
       baseShadow=contact(.42,.047,-.04,1.62,1.59,.52),
       vaseShadow=contact(-.74,.047,-.22,.56,.55,.66);
     const glassShadows=glasses.pair.children.map(()=>contact(0,.047,0,.34,.32,.39));
+    mailboxMotion=gardenMailMotion(T,table,postbox,cam,contact);
     const edge=new T.DirectionalLight(0xffe3d0,1.1);
     edge.position.set(2,2,-6);edge.target=table;scene.add(edge);
     const ray = new T.Raycaster();
@@ -379,7 +381,8 @@ async function finale() {
         shadow.position.set(pos.x,.047,pos.z);shadow.material.opacity=.39*Math.max(0,1-5*(pos.y-.055))
       });
       const widePhone=innerHeight<540?Math.max(0,cam.aspect-1.9):0;
-      if(dessert){
+      if(mailboxMotion?.moving||mailboxMotion?.reading)mailboxMotion.tick(t,alpha);
+      else if(dessert){
         const elevation=decorating?1.535:split?.423:.49;
         const dist=decorating?Math.max(1.65,(split?2.45:1.2)/cam.aspect):split?Math.max(1.98,2.1/cam.aspect):Math.max(phase===1?1.97:1.71,1.35/cam.aspect);
         const targetY=decorating?-.69:split?(phase===1?-.85:-.703):phase===1?-.86:-.615;
@@ -389,7 +392,7 @@ async function finale() {
         cam.position.lerp(new T.Vector3(focus?-.74:.68,focus?.065:0,focus?(cam.aspect<1?-1.15:-1.96):Math.max(1.67-Math.min(.94,widePhone*1.3),4.48/cam.aspect-3.18)),alpha);
         cam.rotation.x+=(pitch-(focus?.22:Math.min(.147,.143*cam.aspect)+Math.min(.04,widePhone*.06))-cam.rotation.x)*(t===0?1:1-Math.exp(-dt*4.3))
       }
-      cam.rotation.y+=(angle-cam.rotation.y)*.1;
+      if(!mailboxMotion?.moving&&!mailboxMotion?.reading)cam.rotation.y+=(angle-cam.rotation.y)*.1;
       renderer.render(scene, cam);
       frame = requestAnimationFrame(render);
     }

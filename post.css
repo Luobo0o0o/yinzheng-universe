@@ -440,3 +440,7 @@ section .cert.award button.scriptSave{display:inline-block;color:inherit;backgro
 .roleDirectory button:is(:hover,:focus-visible){background:#762f30;border-color:#efcc8a}
 @media(max-width:520px){.roleDirectory{flex-direction:column}.roleDirectory button{width:min(210px,70vw);padding:13px}}
 @media(max-height:540px){#gesture{max-width:80vw;top:48px;font-size:12px;line-height:1.4;padding:6px 10px}}
+
+
+body.mailFlight #garden,body.mailFlight nav,body.mailFlight header{pointer-events:none!important}
+body.mailFlight nav,body.mailFlight header,body.mailFlight #endTitle,body.mailFlight #gardenHint{visibility:hidden!important}
