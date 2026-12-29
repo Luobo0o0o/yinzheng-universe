@@ -381,13 +381,18 @@ function birthdaySky(){
     const a=i*2.39996,rad=Math.sqrt(1-(2*i/265-1)**2)*(.84+rand()*.23);
     return [rad*Math.cos(a),rad*Math.sin(a),1.32+rand()*1.52,rand()*tau]})
  }));
- let letters=[],size='';
+ let letters=[],size='',englishFont,englishX;
+ const greeting='Happy Birthday, Andrew';
  function type(w,h){
    let el=document.createElement('canvas');el.width=w;el.height=h;let g=el.getContext('2d');
    g.textAlign='center';g.textBaseline='middle';g.fillStyle='white';
    let s=Math.min(w*.131,h*.198);
    g.font='bold '+s+'px "STSong","SimSun",serif';g.fillText("尹正生日快乐",w/2,h*.415);
-   g.font='italic '+Math.min(w*.049,h*.077)+'px Georgia,serif';g.fillText('Happy Birthday, Andrew',w/2,h*.628);
+   englishFont='italic '+Math.min(w*.058,h*.077)+'px Georgia,"Times New Roman",serif';
+   g.font=englishFont;
+   const metrics=g.measureText(greeting);
+   englishX=w/2+((metrics.actualBoundingBoxLeft-metrics.actualBoundingBoxRight)||0)/2;
+   g.fillText(greeting,englishX,h*.628);
    let data=g.getImageData(0,0,w,h).data;letters=[];
    let step=Math.max(2,Math.round(s/31));
    for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step)if(data[(y*w+x)*4+3]>110)letters.push([x+rand()*.8,y+rand()*.8,rand()*tau,rand()*.7]);
@@ -436,11 +441,23 @@ function birthdaySky(){
   if(t>3.65&&t<10.9){
     if(size!==w+'x'+h)type(w,h);
     const r=Math.max(.9,Math.min(h*.0026,w*.0019));
+    // Keep the small italic strokes continuous while the sparks are settled.
+    const steady=Math.max(0,Math.min(1,(t-4.94)/.64,(9.08-t)/.68));
+    if(steady>0){
+      c.save();
+      c.globalCompositeOperation='source-over';
+      c.font=englishFont;c.textAlign='center';c.textBaseline='middle';
+      c.globalAlpha=steady;c.fillStyle='#ffe9b4';
+      c.shadowColor='rgba(255,166,67,.58)';c.shadowBlur=3;
+      c.fillText(greeting,englishX,h*.628);
+      c.restore();
+    }
     for(let [x,y,a,delay] of letters){
       const u=t-3.65-delay;if(u<0)continue;
       const q=Math.max(0,1-u/1.23)**3,fall=Math.max(0,u-4.75);
       let xx=x+q*(w*.5-x+Math.cos(a)*100)+fall*fall*Math.sin(a)*15,yy=y+q*(h*.38-y+Math.sin(a)*96)+fall*fall*(67+a*6);
       c.globalAlpha=Math.max(0,1-fall*.63)*(.73+.26*Math.sin(t*8+a));
+      if(y>h*.55)c.globalAlpha*=1-steady;
       c.fillStyle='#ff8e364d';c.fillRect(xx-2*r,yy-2*r,4*r,4*r);
       c.fillStyle='#fff3b9';c.fillRect(xx-r,yy-r,r*2,r*2)
     }
