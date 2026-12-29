@@ -10221,7 +10221,7 @@ async function finale() {
       const out=(t-blown)/1000;
       fire.tick(t,phase===2||phase===3,out);
       if(showing&&out>1.24){focus="";pitch=.49}
-      if(showing&&out>12.88){showing=false;controls();if(panel.hidden)cert(9)}
+      if(showing&&out>12.88){showing=false;night.style.opacity=0;controls();if(panel.hidden)cert(9)}
       const dim=phase>=2;
       const dusk=1-Math.exp(-dt*3);
       fillLight.color.lerp(skyTint.set(dim?0xaaaee0:0xffe1e8),dusk);
