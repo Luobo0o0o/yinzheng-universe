@@ -11482,7 +11482,7 @@ async function mailRequest(url,options,ms){
     if(res.status===413)throw Error("large");
     if(!res.ok)throw Error("network");
     const result=await res.json();
-    if(options.method==="POST"&&(res.status!==201||result!==true))throw Error("network");
+    if(options.method==="POST"&&!url.endsWith("/random")&&(res.status!==201||result!==true))throw Error("network");
     return result;
   }
   try{return await Promise.race([deadline,send()])}
@@ -11504,7 +11504,7 @@ async function deliver(letter,progress){
       const result=await mailRequest(routes[i]+(letter?"":"/random"),letter?{
         method:"POST",headers:{"Content-Type":cloudPost?"text/plain;charset=UTF-8":"application/json"},
         body:JSON.stringify(letter)
-      }:{},letter?.photo?14000:letter?5500:7500);
+      }:unreadRequest(),letter?.photo?14000:letter?5500:7500);
       preferredPost=routes[i];
       return result;
     }catch(e){
@@ -11631,6 +11631,23 @@ async function returnLetter(next){
   resumeEnd();
   if(next)next()
 }
+const readLetters=new Set();
+const readKey="prairie-mail-read-v1";
+function seenLetters(){
+  try{
+    const ids=JSON.parse(localStorage.getItem(readKey));
+    if(Array.isArray(ids))for(const id of ids)if(Number.isSafeInteger(id))readLetters.add(id);
+  }catch{}
+  return [...readLetters];
+}
+function recordLetter(id){
+  readLetters.add(id);
+  try{localStorage.setItem(readKey,JSON.stringify(seenLetters()))}catch{}
+}
+function unreadRequest(){
+  return {method:"POST",headers:{"Content-Type":location.hostname==="luobo0o0o.github.io"?"text/plain;charset=UTF-8":"application/json"},
+    body:JSON.stringify({seen:seenLetters()})};
+}
 async function drawPost() {
   if(mailboxMotion?.moving)return;
 
@@ -11638,6 +11655,11 @@ async function drawPost() {
   try {
     const letter=await deliver(null,()=>{paper.querySelector("h2").textContent="正在换一条线路抽信…"});
     if (!paper.isConnected) return;
+    if(letter?.exhausted){
+      stationery("<h2>公开信已全部读完</h2><p>等有新信了，再来看看吧。</p>"+btn("我也写一封","writePost()"));
+      return;
+    }
+    if(letter&&!Number.isSafeInteger(letter.id))throw Error("invalid letter");
     if (!letter) {
       stationery(
         "<h2>信箱里还没有公开信</h2>" + btn("写第一封信", "writePost()"),
@@ -11661,6 +11683,7 @@ async function drawPost() {
       img.hidden = false;
       img.onclick = () => img.classList.toggle("large");
     }
+    if(page.isConnected)recordLetter(letter.id);
   } catch {
     if (paper.isConnected)
       stationery("<h2>暂时无法打开信箱</h2>" + btn("重试", "drawPost()"));
